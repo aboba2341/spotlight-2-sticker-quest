@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff9e9">
+  <meta name="description" content="Collect stickers and practise vocabulary and grammar with Spotlight 2, Part 1.">
+  <title>Sticker Quest · Spotlight 2</title>
+  <link rel="icon" href="assets/star.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="game.css">
+  <script defer src="course.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <header id="top"></header>
+  <main id="stage" tabindex="-1"></main>
+  <div id="announce" class="sr" role="status" aria-live="polite"></div>
+  <dialog id="guide" lang="ru" aria-labelledby="about">
+    <form method="dialog"><button class="round" aria-label="Закрыть">×</button></form>
+    <h2 id="about">Как играть</h2>
+    <p>Открой любую страницу. В <b>Picture Book</b> нажимай на картинки и повторяй слова вслух.</p>
+    <p><b>Vocabulary Task</b> — найди картинку, составь пары и допиши слова. <b>Grammar Task</b> — выбери ответ или собери фразу. В разминке вместо грамматики — буквы и первые реплики.</p>
+    <p>Нажми на слово ещё раз, чтобы убрать его. <b>Hint</b> поможет, <b>Check</b> проверит ответ, <b>Next</b> откроет следующее задание. Ошибаться можно!</p>
+    <p>За каждую дорожку получишь наклейку. Чтобы переиграть, выбери <b>Play again</b> в конце дорожки. Наклейки не пропадут.</p>
+    <p class="note">Звук фраз зависит от английского голоса устройства. На общем компьютере перед новым уроком можно очистить прогресс этого браузера.</p>
+    <button id="reset" class="flat">Сбросить прогресс…</button>
+    <div id="confirm" hidden>Начать заново и убрать все наклейки?
+      <button id="yes" class="flat">Да, сбросить</button>
+      <button id="no" class="flat">Отмена</button>
+    </div>
+  </dialog>
+  <noscript>Turn on JavaScript to play Sticker Quest.</noscript>
+</body>
+</html>
+

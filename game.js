@@ -1,0 +1,332 @@
+'use strict';
+const stage=document.getElementById('stage');
+const topbar=document.getElementById('top');
+const guide=document.getElementById('guide');
+const $=id=>document.getElementById(id);
+const modes=['vocabulary','grammar'];
+const storeKey='sticker-quest-2-v1';
+const icons={
+  back:'<path d="M20 12H4m7-7-7 7 7 7"/>',
+  go:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  sound:'<path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
+  off:'<path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m-6 0 6-6"/>',
+  book:'<path d="M2 5q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 6v15"/>',
+  check:'<path d="m4 12 5 5L20 6"/>',
+  hint:'<path d="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9Zm1 4h4"/>',
+  more:'<path d="m9 5 7 7-7 7"/>',
+  reset:'<path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/>',
+  play:'<path d="M6 4v16l14-8z" fill="currentColor"/>'
+};
+const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
+const star='<img width="34" height="34" src="assets/star.svg" alt="">';
+const scene=n=>'<span class="scene page'+n+'" aria-hidden="true"></span>';
+const key=(n,m)=>pages[n].id+'/'+m;
+const taskName=(n,m)=>m==='vocabulary'?'Vocabulary Task':n===0?'Words & Sounds':'Grammar Task';
+const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(state));}catch{}};
+let state={};
+try {const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&typeof saved==='object'&&!Array.isArray(saved))state=saved;}catch{}
+let n=-1,mode='',deck=[],round,question,won=false,chosen=[],solved=[],selection=null;
+const finished=(i,m)=>!!state[key(i,m)]?.sticker;
+const total=()=>pages.reduce((t,p,i)=>t+modes.filter(m=>finished(i,m)).length,0);
+const route=hash=>{if(location.hash.slice(1)===hash)render();else location.hash=hash;};
+const btn=(action,text,cls='',attrs='')=>'<button type="button" class="'+cls+'" data-act="'+action+'" '+attrs+'>'+text+'</button>';
+const nav=(path,text,cls='')=>btn('nav',text,cls,'data-path="'+path+'"');
+const slug=word=>word.replaceAll(' ','-');
+function pictureArt(word) {
+  if(Array.isArray(word))return word.map(pictureArt).join('');
+  let body;
+  const idx=extras.indexOf(word);
+  if(numbers.includes(word))body='<span class="number">'+(numbers.indexOf(word)+1)+'</span>';
+  else if(word==='house')body=scene(2);
+  else if(['kitchen','pizza','orange juice'].includes(word))body='<img alt="" src="assets/'+slug(word)+'.svg">';
+  else if(idx>=0)body='<span class="extra" style="background-position:'+(idx%4)*100/3+'% '+Math.floor(idx/4)*100/3+'%"></span>';
+  else if(speechWords.has(word))body='<img alt="" src="assets/cards/'+slug(word)+'.webp">';
+  else if(alphabet.includes(word))body='<span class="letter">'+word.toUpperCase()+' '+word+'</span>';
+  else if(['yellow','black','white','brown'].includes(word))body='<i class="swatch" style="background:'+(word==='brown'?'#83522f':word)+'"></i>';
+  else body='<span class="letter">'+word+'</span>';
+  return '<span class="art" role="img" aria-label="'+word+'">'+body+'</span>';
+}
+function sticker(i,m,preview=false){
+  const done=finished(i,m);
+  const x=modes.indexOf(m);
+  const prizeWord=[['pencil','chick'],['happy','book'],['house','radio'],['cake','party']][i][x];
+  return '<span aria-label="'+taskName(i,m)+(done?' complete':'')+'" class="sticker s'+i+' t'+x+(done?' earned':'')+'">'+(done||preview?pictureArt(prizeWord):'☆')+'</span>';
+}
+function renderHeader(){
+  const home=btn('home','<span class="logo">'+star+'</span><span>Sticker Quest<small>Spotlight 2 · Part 1</small></span>','brand');
+  const muted=!!state.muted;
+  topbar.innerHTML=home+'<div class="tools">'+nav('album',star+total()+' / 8','flat count')+
+    btn('sound',icon(muted?'off':'sound'),'round','aria-label="Sound" aria-pressed="'+!muted+'"')+
+    btn('guide','?','round','aria-label="Как играть"')+'</div>';
+}
+let player,serial=0,audioCtx;
+function stopSound(){
+  serial++;
+  if(player){player.pause();player=null;}
+  if('speechSynthesis' in window)window.speechSynthesis.cancel();
+}
+function speak(text,manual=false) {
+  stopSound();
+  if(!text)return;
+  if(state.muted){
+    if(!manual)return;
+    state.muted=false;save();renderHeader();
+  }
+  const ticket=serial;
+  function noVoice(){
+    if(manual&&serial===ticket){
+      const alert=$('notice');
+      if(alert)alert.textContent='Audio not available · '+text;
+    }
+  }
+  function systemVoice(){
+    if(ticket!==serial)return;
+    if(!('speechSynthesis' in window))return noVoice();
+    const u=new SpeechSynthesisUtterance(text.replaceAll('___',', … ,'));
+    u.lang='en-GB';u.rate=.8;
+    const voice=speechSynthesis.getVoices().find(v=>/^en[-_]GB/i.test(v.lang));
+    if(voice)u.voice=voice;
+    u.onerror=noVoice;
+    speechSynthesis.speak(u);
+  }
+  if(speechWords.has(text.toLowerCase())){
+    player=new Audio('assets/words/'+slug(text.toLowerCase())+'.mp3');
+    player.play().catch(systemVoice);
+  }else systemVoice();
+}
+function chime(){
+  if(state.muted)return;
+  try{
+    audioCtx??=new (window.AudioContext||window.webkitAudioContext)();
+    audioCtx.resume();
+    [587,740,880].forEach((freq,i)=>{
+      const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),t=audioCtx.currentTime+i*.09;
+      osc.type='sine';osc.frequency.value=freq;osc.connect(gain);gain.connect(audioCtx.destination);
+      gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.001,t+.22);
+      osc.start(t);osc.stop(t+.25);
+    });
+  }catch{}
+}
+const back=(where,text)=>nav(where,icon('back')+text,'flat back');
+function home(){
+  return '<div class="heading"><span class="eyebrow">MY STICKER BOOK</span><h1>Pick a page!</h1></div>'+
+    '<div class="pages">'+pages.map((p,i)=>nav(p.id,'<span class="tape"></span>'+scene(i)+'<span class="tag">'+p.tag+'</span>'+
+    '<strong>'+p.name+'</strong><span class="marks">'+modes.map(m=>sticker(i,m)).join('')+'<i class="arrow">'+icon('go')+'</i></span>','cover page'+i)).join('')+'</div>'+
+    '<div class="footnote">'+nav('album',icon('book')+(total()===8?'All 8 stickers!':'My stickers')+icon('more'),'flat')+'</div>';
+}
+function album(){
+  return '<div class="row">'+back('','All pages')+'</div><div class="heading"><h1>My stickers</h1><p>'+(total()===8?'You did it! All eight stickers are yours.':'Finish a task to collect a sticker.')+'</p></div><div class="albums">'+
+    pages.map((p,i)=>nav(p.id,scene(i)+'<strong>'+p.name+'</strong>'+modes.map(m=>sticker(i,m)).join(''),'album page'+i)).join('')+'</div>';
+}
+function modulePage(){
+  const p=pages[n];
+  return '<div class="row">'+back('','All pages')+'</div><div class="module paper"><div class="postcard">'+scene(n)+'<span class="tape"></span></div>'+
+    '<div class="choices"><span class="tag">'+p.tag+'</span><h1>'+p.name+'</h1><p>'+p.subtitle+'</p>'+
+    nav(p.id+'/book',icon('book')+'Picture Book'+icon('more'),'flat booklink')+
+    modes.map(m=>{
+      const k=key(n,m),r=state[k],len=makeDeck(n,m,1).length;
+      const progress=r?.step===len?'Complete!':r?.step?'Continue · '+r.step+' / '+len:len+' steps';
+      return nav(k,sticker(n,m)+'<span>'+taskName(n,m)+'<small>'+progress+'</small></span>'+icon('more'),'path');
+    }).join('')+'</div></div>';
+}
+// Mini readers cover the review and reading pages without an extra compulsory level.
+const miniReaders=[
+  [['Listen for ch and sh','chick, chips, chocolate','shell, she'],
+   ['Two sounds of th','thumb, thank you','this, that, the'],
+   ['Two ways to write the same sound','phone, photo','family, food']],
+  [['School day','Hi! I’m Ruby.','This is my brother, Tom.','He’s got a yellow pencil.','I’ve got a blue pen.']],
+  [['Come and play!','Come to my house!','We’ve got a tree house.','It’s in the garden.'],
+   ['Listen and compare','bed, red, pen','green, tree, three']],
+  [['In the garden','We’ve got apples in our garden.','I like apples. Do you?'],
+   ['At the table','In Russia, some families make blini.','I like blini with honey.'],
+   ['Listen and compare','chocolate, chick, chips','cake, candle, kitchen']]
+];
+function bonus(){
+  return '<details class="reader"><summary>Read & listen</summary>'+
+    miniReaders[n].map(([title,...lines])=>'<h2>'+title+'</h2>'+lines.map(line=>
+      btn('read',icon('sound')+line,'line','data-word="'+line+'"')).join('')).join('')+'</details>';
+}
+function dictionary(){
+  return '<div class="row">'+back(pages[n].id,pages[n].name)+nav(key(n,'vocabulary'),'Play'+icon('play'),'primary')+
+    '</div><div class="heading small"><h1>Picture Book</h1><p>Tap and say it!</p><div role="status" id="notice"></div></div>'+
+    glossaries[n].map(([label,...words])=>'<section class="dict"><h2>'+label+'</h2><div class="words">'+
+      words.map(w=>btn('read',pictureArt(w)+'<span>'+w+'</span>','word','data-word="'+w+'"')).join('')+'</div></section>').join('')+
+    bonus()+'<div class="footnote">'+nav(key(n,'vocabulary'),'Vocabulary Task '+icon('go'),'primary')+'</div>';
+}
+function prize(){
+  const other=modes.find(m=>m!==mode);
+  return '<div class="row">'+back(pages[n].id,pages[n].name)+'</div><section class="paper prize">'+
+    sticker(n,mode)+'<h1>Well done!</h1><p>'+pages[n].name+' · '+taskName(n,mode)+'</p><p>'+deck.length+' / '+deck.length+' complete!</p>'+
+    '<div class="actions">'+btn('replay',icon('reset')+'Play again','flat')+
+    (finished(n,other)?nav('album','My stickers '+icon('go'),'primary'):nav(key(n,other),taskName(n,other)+icon('go'),'primary'))+'</div></section>';
+}
+
+function activity() {
+  const q=question;
+  let board='';
+  if(q.type==='pairs') {
+    const pairButton=(side,j)=>btn('pair',side==='a'&&q.pictures?pictureArt(q.left[j]):(side==='a'?q.left:q.right)[j],
+      'pair '+(side==='a'&&q.pictures?'card':''),'data-side="'+side+'" data-j="'+j+'" aria-pressed="false"');
+    board='<div class="pairs"><div>'+q.left.map((_,j)=>pairButton('a',j)).join('')+'</div><div>'+q.order.map(j=>pairButton('b',j)).join('')+'</div></div>';
+  } else {
+    const clue=q.clue?'<span class="speech '+(q.spell?'spelling':'')+'">'+q.clue+'</span>':'';
+    const visual=q.visual?'<span class="visual">'+pictureArt(q.visual)+'</span>':'';
+    const sound=btn('hear',icon('sound'),'round','aria-label="Listen"');
+    const intro=q.intro?'<p>'+q.intro+'</p>':'';
+    board=intro+'<div class="clue">'+visual+clue+sound+'</div>';
+    if(q.type==='tiles') board+='<div id="answer" class="answer"></div>';
+    board+='<div class="bank '+q.type+'">'+q.bank.map((item,j)=>btn('pick',q.type==='picture'?pictureArt(item):item,'option '+(q.type==='picture'?'card':''),'data-j="'+j+'"')).join('')+'</div>';
+  }
+  return '<div class="row">'+back(pages[n].id,pages[n].name)+'<strong class="counter" id="counter">'+(round.step+1)+' / '+deck.length+'</strong></div>'+
+    '<section class="paper task"><div class="meter"><div id="fill" style="width:'+100*round.step/deck.length+'%"></div></div>'+
+    '<div class="task-label"><span class="tag">'+pages[n].tag+'</span>'+q.label+'</div><h1>'+q.title+'</h1>'+
+    board+'<div role="status" id="notice"></div><div class="controls" id="controls">'+btn('hint',icon('hint')+'Hint','flat')+
+    (q.type==='tiles'?btn('check','Check '+icon('check'),'primary','disabled'):'')+'</div></section>';
+}
+function render(){
+  stopSound();
+  const [id,kind]=location.hash.slice(1).split('/');
+  n=pages.findIndex(p=>p.id===id);mode=kind;
+  document.body.className='page'+n;
+  renderHeader();
+  won=false;chosen=[];solved=[];selection=null;question=null;
+  let html;
+  if(id==='album')html=album();
+  else if(n<0)html=home();
+  else if(kind==='book')html=dictionary();
+  else if(!modes.includes(mode))html=modulePage();
+  else {
+    const k=key(n,mode);
+    if(!state[k]||typeof state[k].seed!=='number')state[k]={step:0,seed:Date.now()>>>0};
+    round=state[k];
+    deck=makeDeck(n,mode,round.seed);
+    if(!Number.isInteger(round.step)||round.step<0||round.step>deck.length)round.step=0;
+    question=deck[round.step];
+    html=question?activity():prize();
+    save();
+  }
+  stage.innerHTML=html;
+  if(question?.type==='tiles')updateTiles();
+  window.scrollTo(0,0);
+  stage.focus({preventScroll:true});
+  document.title=(n<0?'Sticker Quest':pages[n].name)+' · Spotlight 2';
+}
+function note(text,kind=''){
+  $('notice').className=kind;
+  $('notice').textContent=text;
+}
+function win(){
+  if(won)return;
+  won=true;
+  round.step++;
+  const last=round.step===deck.length;
+  if(last){round.sticker=true;renderHeader();}
+  save();
+  $('fill').style.width=100*round.step/deck.length+'%';
+  stage.querySelectorAll('.option,.pair,.placed').forEach(el=>el.disabled=true);
+  const answer=question.spoken;
+  note(answer?'✓ '+answer:'✓ Great work!','right');
+  $('controls').innerHTML=btn('next',(last?'My sticker':'Next')+icon('go'),'primary pulse');
+  if(answer)speak(answer);else chime();
+  $('controls').firstElementChild.focus({preventScroll:true});
+  $('controls').scrollIntoView({block:'nearest'});
+}
+function wrong(el){
+  note('Try again!','again');
+  if(el){
+    el.classList.remove('oops');void el.offsetWidth;el.classList.add('oops');
+  }
+}
+function updateTiles(){
+  const bank=question.bank;
+  $('answer').innerHTML=chosen.map((j,i)=>btn('undo',bank[j],'placed','data-pos="'+i+'"')).join('')+
+    (chosen.length<bank.length?'<span class="blank">…</span>':'');
+  stage.querySelectorAll('.option').forEach((el,j)=>el.disabled=chosen.includes(j));
+  stage.querySelector('[data-act=check]').disabled=chosen.length!==bank.length;
+}
+function pick(el,j){
+  if(won||!question)return;
+  if(question.type==='tiles'){
+    if(chosen.includes(j))return;
+    chosen.push(j);updateTiles();note('');
+    return;
+  }
+  if(question.bank[j]===question.answer){el.classList.add('correct');win();}
+  else wrong(el);
+}
+function pair(el,j){
+  if(won||solved.includes(j))return;
+  note('');
+  if(!selection||selection.dataset.side===el.dataset.side){
+    selection?.setAttribute('aria-pressed','false');
+    selection=selection===el?null:el;
+    selection?.setAttribute('aria-pressed','true');return;
+  }
+  const first=selection;
+  selection=null;first.setAttribute('aria-pressed','false');
+  if(+first.dataset.j!==j)return wrong(el);
+  solved.push(j);
+  for(const item of [first,el]){item.classList.add('correct');item.disabled=true;}
+  speak(question.right[j]);
+  if(solved.length===question.left.length)win();
+}
+function check(){
+  const i=chosen.findIndex((j,pos)=>question.bank[j]!==question.answer[pos]);
+  if(i===-1&&chosen.length===question.answer.length)win();
+  else if(i!==-1){
+    chosen.length=i;
+    updateTiles();
+    note(i?'Good start! Try the next word.':'Try a different first word.','again');
+  }
+}
+function hint(){
+  const q=question;
+  if(q.type==='tiles'){
+    let i=chosen.findIndex((j,pos)=>q.bank[j]!==q.answer[pos]);
+    if(i===-1)i=chosen.length;
+    return note(i===q.answer.length?'Ready! Tap Check.':'Word '+(i+1)+': '+q.answer[i],'tip');
+  }
+  if(q.type==='pairs'){
+    const id=selection?+selection.dataset.j:q.left.findIndex((_,j)=>!solved.includes(j));
+    stage.querySelectorAll('.pair[data-j="'+id+'"]').forEach(el=>{
+      el.classList.add('glow');setTimeout(()=>el.classList.remove('glow'),1600);
+    });
+    return note('Try this pair!','tip');
+  }
+  if(q.type==='picture'){
+    const el=stage.querySelectorAll('.option')[q.bank.indexOf(q.answer)];
+    el.classList.add('glow');setTimeout(()=>el.classList.remove('glow'),1600);
+    return note('Look for the gold card.','tip');
+  }
+  return note(q.tip||(q.spell?'Say: '+q.spoken:'Starts with: '+q.answer.slice(0,Math.min(3,Math.max(1,q.answer.length-1)))+'…'),'tip');
+}
+function openGuide(){
+  $('confirm').hidden=true;$('reset').hidden=false;guide.showModal();
+}
+$('reset').onclick=()=>{$('confirm').hidden=false;$('reset').hidden=true;};
+$('no').onclick=()=>{$('confirm').hidden=true;$('reset').hidden=false;};
+$('yes').onclick=()=>{state={muted:state.muted};save();guide.close();route('');};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('button[data-act]');
+  if(!el||el.disabled)return;
+  const {act,path,word,j,pos}=el.dataset;
+  switch(act){
+    case 'home':route('');break;
+    case 'nav':route(path);break;
+    case 'sound':state.muted=!state.muted;save();stopSound();renderHeader();if(!state.muted)chime();break;
+    case 'guide':openGuide();break;
+    case 'read':stage.querySelectorAll('.reading').forEach(x=>x.classList.remove('reading'));el.classList.add('reading');speak(word,true);break;
+    case 'hear':speak(won?question.spoken:question.clue&&!question.spell?question.clue:question.spoken,true);break;
+    case 'pick':pick(el,+j);break;
+    case 'pair':pair(el,+j);break;
+    case 'undo':if(!won){chosen.splice(+pos,1);note('');updateTiles();}break;
+    case 'check':if(!won)check();break;
+    case 'hint':if(!won)hint();break;
+    case 'next':render();if(!question)chime();break;
+    case 'replay':round.step=0;round.seed=Date.now()>>>0;save();render();break;
+  }
+});
+window.addEventListener('hashchange',render);
+window.addEventListener('pagehide',stopSound);
+render();
+
