@@ -47,7 +47,7 @@ console.table([['Page','Task','Steps','Pair boards','Answers'],...stats]);
 console.log('200 seeds x 8 decks OK.');
 
 const data=vm.runInNewContext(['course','workbook','voices'].map(f=>fs.readFileSync(path.join(root,f+'.js'),'utf8')).join('\n')+
-  ';({units,extrasByPage,activityIndex,workbookDeck,recordings,countWords})');
+  ';({units,extrasByPage,activityIndex,workbookDeck,recordings,countWords,friendNames})');
 const {activityIndex,units,workbookDeck,recordings}=data;
 const recorded=w=>!w||speechWords.has(w.toLowerCase())||Object.hasOwn(recordings,w);
 for(const [w,id] of Object.entries(recordings))assert(fs.statSync(path.join(root,'assets/voice',id+'.mp3')).size>800,w);
@@ -55,6 +55,21 @@ assert.equal(data.countWords.length,12);
 assert.equal(units.flat().length,23);
 assert.equal(activityIndex.size,units.flat().flatMap(u=>u.tasks).length+data.extrasByPage.flat().length);
 for(const u of units.flat())for(const w of u.words)assert(recorded(w),w);
+const chat=activityIndex.get('warmup/hello/read').task;
+for(const [meetings,friend] of data.friendNames.entries()){
+  for(const firstQuestion of ['name','mood']){
+    const deck=workbookDeck(chat,451,{meetings,firstQuestion});
+    assert.equal(deck.length,4);
+    assert.deepEqual(deck[1].bank,deck[2].bank);
+    const name=firstQuestion==='name'?1:2;
+    assert.equal(deck[name].answer,'What’s your name?');
+    assert.equal(deck[name].clue,'I’m '+friend+'.');
+    assert.equal(deck[3-name].answer,'How are you?');
+    assert.equal(deck[3].answer,'Goodbye, '+friend+'!');
+    for(const q of deck)for(const text of [q.clue,...q.bank])assert(recorded(text),text);
+  }
+}
+assert.equal(new Set(Object.values(recordings)).size,fs.readdirSync(path.join(root,'assets/voice')).filter(f=>f.endsWith('.mp3')).length);
 let steps=0;
 for(const [url,{task}] of activityIndex){
   assert.equal(url,task.path);
@@ -85,7 +100,7 @@ for(const [url,{task}] of activityIndex){
         assert(q.bank.length>=2);
         assert.equal(q.bank.filter(w=>w===q.answer).length,1,url);
         assert.equal(new Set(q.bank).size,q.bank.length);
-        if(q.compare||q.previewAnswers)q.bank.forEach(w=>assert(recorded(w),w));
+        if(q.compare)q.bank.forEach(w=>assert(recorded(w),w));
       }
     }
   }

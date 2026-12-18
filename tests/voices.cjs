@@ -3,15 +3,15 @@ const fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const os=require('node:os'),path=require('node:path');
 process.chdir(path.join(__dirname,'..'));
-const {units,projects,projectLines,activityIndex,workbookDeck,makeDeck,speechWords,glossaries,miniReaders}=vm.runInNewContext(
+const {units,projects,projectLines,activityIndex,workbookDeck,makeDeck,speechWords,glossaries,miniReaders,friendNames,makeChat}=vm.runInNewContext(
   ['course.js','workbook.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+
-  ';({units,projects,projectLines,activityIndex,workbookDeck,makeDeck,speechWords,glossaries,miniReaders})');
+  ';({units,projects,projectLines,activityIndex,workbookDeck,makeDeck,speechWords,glossaries,miniReaders,friendNames,makeChat})');
 const words=new Set();
 function add(t){if(t&&!speechWords.has(t.toLowerCase()))words.add(t);}
 function collect(q){
   add(q.spoken);
   if(!q.spell)add(q.clue);
-  if(q.compare||q.previewAnswers)q.bank.forEach(add);
+  if(q.compare)q.bank.forEach(add);
   if(q.right)q.right.forEach(add);
 }
 for(let i=0;i<4;i++){
@@ -23,6 +23,7 @@ for(let i=0;i<4;i++){
 }
 for(const {task} of activityIndex.values())for(let j=0;j<100;j++)
   workbookDeck(task,j*213921).forEach(collect);
+friendNames.forEach((_,meetings)=>makeChat(null,{meetings}).forEach(collect));
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sq-daniel-'));
 const map={};
 for(const text of [...words].sort()){

@@ -99,6 +99,7 @@ function returnPath(){
 }
 function workbookPrize(){
   const u=unitNow,done=u&&complete(u);
+  const chat=deck[0].exchange==='chat';
   const next=u?.tasks.find(t=>!state[t.path]?.sticker);
   const gold=taskNow.id==='review'&&goldEarned(n);
   const prize=done?prizeArt(n,u):gold?star:'✓';
@@ -106,10 +107,12 @@ function workbookPrize(){
     '<div class="gift">'+prize+'</div><h1>'+(done?'Your '+u.prize+'!':gold?'Gold sticker!':'Well done!')+'</h1>'+
     '<p>'+taskNow.name+' · '+deck.length+' / '+deck.length+'</p>'+
     (u?'<p>'+stamps(u)+' / '+u.tasks.length+' stamps</p>':'')+
-    '<div class="actions">'+btn('replay',icon('reset')+'Play again','flat')+
+    (chat?friendAlbum():'')+
+    '<div class="actions">'+btn('replay',icon('reset')+(chat&&round.meetings?'Meet another friend':'Play again'),'flat')+
     (next?nav(next.path,next.name+icon('go'),'primary'):
       done||gold?nav(albumPath(n),albumNames[n]+icon('go'),'primary'):nav(returnPath(),'Keep going'+icon('go'),'primary'))+'</div>'+
-    (done&&units[n].indexOf(u)<units[n].length-1?'<div class="actions">'+nav(units[n][units[n].indexOf(u)+1].path,'Next lesson'+icon('go'),'flat')+'</div>':'')+'</section>';
+    (done&&units[n].indexOf(u)<units[n].length-1?'<div class="actions">'+nav(units[n][units[n].indexOf(u)+1].path,'Next lesson'+icon('go'),'flat')+'</div>':'')+
+    (chat?lastChat():'')+'</section>';
 }
 
 

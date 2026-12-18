@@ -6,6 +6,94 @@ const assert=require('node:assert/strict');
 const target=process.argv[2]||path.join(__dirname,'..','index.html');
 const url=target.startsWith('http')?target:pathToFileURL(path.resolve(target)).href;
 
+async function checkHi(p){
+  const tap=act=>p.tap('[data-act="'+act+'"]');
+  const choose=text=>p.locator('.option').getByText(text,{exact:true}).tap();
+  const next=()=>tap('next');
+  const pictures=async count=>assert.equal(await p.locator('.responses .lineArt:visible').count(),count);
+  await p.goto(url+'#warmup/hello/talk');
+  await p.waitForSelector('.conversation');
+  if(await p.evaluate(()=>state.muted))await tap('sound');
+  await p.reload();
+  assert.equal(await p.locator('.option:disabled').count(),2);
+  assert.equal(await p.locator('.transcript:visible').count(),0);
+  for(let i=0;i<2;i++){
+    await tap('listenFriend');
+    await p.waitForFunction(()=>player?.readyState>=2);
+  }
+  await choose('Goodbye!');
+  assert.equal(await p.innerText('#notice'),'Try again!');
+  await choose('Hi!');
+  assert.equal(await p.innerText('#friendLine'),'Hello!');
+  await next();
+  await tap('hint');
+  assert.equal(await p.innerText('.transcript mark'),'name');
+  await choose('I’m Ben.');
+  await next();
+  await tap('sound');
+  assert.equal(await p.innerText('.transcript'),'How are you?');
+  await choose('Fine, thanks!');
+  assert(await p.evaluate(()=>!player&&state.muted));
+  await tap('sound');
+  await p.goto(url+'#warmup/hello/read');
+  await p.waitForSelector('.friendCard');
+  assert.equal(await p.locator('.conversation .primary').count(),0);
+  await pictures(2);
+  await choose('Hello!');
+  await p.waitForFunction(()=>document.querySelector('#friendLine .speaking')&&player?.readyState>=2);
+  await p.tap('#mineLine button');
+  await p.waitForFunction(()=>document.querySelector('#mineLine .speaking')&&player?.readyState>=2);
+  await next();
+  await pictures(2);
+  await choose('How are you?');
+  await tap('sound');
+  assert(await p.evaluate(()=>!player&&!document.querySelector('.speaking')));
+  await p.reload();
+  assert.equal(await p.innerText('#nameField b'),'?');
+  assert.equal(await p.locator('#moodField svg').count(),1);
+  await choose('How are you?');
+  assert.equal(await p.innerText('#friendLine'),'Fine, thanks!');
+  assert(await p.evaluate(()=>round.step===2&&!won));
+  await choose('What’s your name?');
+  assert.equal(await p.innerText('#nameField b'),'Mia');
+  await next();
+  await choose('Goodbye, Mia!');
+  await next();
+  assert(await p.evaluate(()=>round.sticker&&round.meetings===1));
+  assert.equal(await p.innerText('.friendAlbum span'),'Mia');
+  await p.tap('.lastChat summary');
+  assert.deepEqual(await p.locator('.lastChat button').evaluateAll(bs=>bs.map(b=>b.dataset.word)),
+    ['Hello!','Hi!','How are you?','Fine, thanks!','What’s your name?','I’m Mia.','Goodbye, Mia!','Bye!']);
+  await tap('replay');
+  await pictures(2);
+  await choose('Hello!');
+  await next();
+  await pictures(0);
+  await tap('hint');
+  await pictures(2);
+  await choose('What’s your name?');
+  await next();
+  await pictures(0);
+  await choose('How are you?');
+  await next();
+  await pictures(2);
+  await choose('Goodbye, Tom!');
+  await next();
+  await tap('replay');
+  await p.reload();
+  await pictures(0);
+  assert(await p.evaluate(()=>round.sticker&&round.meetings===2&&question.friend==='Lily'));
+  await tap('hint');
+  await pictures(2);
+  await tap('sound');
+  await tap('hint');
+  await p.waitForFunction(()=>player?.readyState>=2);
+  await tap('home');
+  await p.waitForSelector('.cover');
+  assert(await p.evaluate(()=>!player));
+  console.log('Hi: dialogue order, replay, mute, refresh, hints and three friends OK');
+}
+
 async function scenario(browser,width,height){
   const p=await browser.newPage({viewport:{width,height},hasTouch:width<1000,reducedMotion:'reduce'});
   const errors=[];
@@ -86,8 +174,11 @@ async function scenario(browser,width,height){
           }
           widthCheck();action('check');
         }else{
-          click('.option[data-j="'+q.bank.findIndex(w=>w!==q.answer)+'"]');
-          check(!won,'wrong answer');click('.option[data-j="'+q.bank.indexOf(q.answer)+'"]');
+          if(q.exchange!=='chat'||round.step!==1){
+            click('.option[data-j="'+q.bank.findIndex(w=>w!==q.answer)+'"]');
+            check(!won,'wrong answer');
+          }
+          click('.option[data-j="'+q.bank.indexOf(q.answer)+'"]');
         }
         check(won,'win');widthCheck();action('next');
       }
@@ -109,6 +200,7 @@ async function scenario(browser,width,height){
   }
   await tap('[data-act=guide]');await tap('#reset');await tap('#no');await tap('#reset');await tap('#yes');
   await p.waitForSelector('.cover');assert.equal(await p.evaluate(()=>total()),0);
+  if(width===390)await checkHi(p);
   console.log(width,results,'errors',errors.slice(0,3));
   assert.deepEqual(errors,[]);assert.deepEqual(results[1],[]);
   await p.close();

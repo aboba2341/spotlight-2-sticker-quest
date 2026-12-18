@@ -65,10 +65,11 @@ function renderHeader(){
 let player,serial=0,audioCtx;
 function stopSound(){
   serial++;
+  stage.querySelector('.speaking')?.classList.remove('speaking');
   if(player){player.pause();player=null;}
   if('speechSynthesis' in window)window.speechSynthesis.cancel();
 }
-function speak(text,manual=false) {
+function speak(text,manual=false,after,source) {
   stopSound();
   if(!text)return;
   if(state.muted){
@@ -76,11 +77,20 @@ function speak(text,manual=false) {
     state.muted=false;save();renderHeader();
   }
   const ticket=serial;
+  source?.classList.add('speaking');
+  function ended(){
+    if(ticket!==serial)return;
+    source?.classList.remove('speaking');
+    after?.();
+  }
   function noVoice(){
-    if(manual&&serial===ticket){
+    if(ticket!==serial)return;
+    if(question?.exchange==='reply'&&!won)showPrompt();
+    else if(manual){
       const alert=$('notice');
       if(alert)alert.textContent='Audio not available · '+text;
     }
+    ended();
   }
   function systemVoice(){
     if(ticket!==serial)return;
@@ -89,7 +99,7 @@ function speak(text,manual=false) {
     u.lang='en-GB';u.rate=.8;
     const voice=speechSynthesis.getVoices().find(v=>/^en[-_]GB/i.test(v.lang));
     if(voice)u.voice=voice;
-    u.onerror=noVoice;
+    u.onerror=noVoice;u.onend=ended;
     speechSynthesis.speak(u);
   }
   const word=text.toLowerCase();
@@ -97,6 +107,7 @@ function speak(text,manual=false) {
     recordings[text]?'assets/voice/'+recordings[text]+'.mp3':null;
   if(clip){
     player=new Audio(asset(clip));
+    player.onended=ended;
     player.play().catch(systemVoice);
   }else systemVoice();
 }
@@ -142,7 +153,8 @@ function showMemory(hidden){
 function activity() {
   const q=question;
   let board='';
-  if(q.type==='pairs') {
+  if(q.exchange)board=friendBoard(q);
+  else if(q.type==='pairs') {
     const pairButton=(side,j)=>btn('pair',side==='a'&&q.pictures?pictureArt(q.left[j]):(side==='a'?q.left:q.right)[j],
       'pair '+(side==='a'&&q.pictures?'card':''),'data-side="'+side+'" data-j="'+j+'" aria-pressed="false"');
     board='<div class="pairs"><div>'+q.left.map((_,j)=>pairButton('a',j)).join('')+'</div><div>'+q.order.map(j=>pairButton('b',j)).join('')+'</div></div>';
@@ -157,12 +169,12 @@ function activity() {
     const intro=q.intro?'<p>'+q.intro+'</p>':'';
     board=intro+'<div class="clue">'+visual+(q.listen?sound+clue:clue+sound)+'</div>';
     if(q.cards)board='<div id="memory">'+memoryBoard(q,false)+'</div>';
-    if(q.compare||q.previewAnswers)board+='<div class="examples">'+q.bank.map(w=>btn('read',icon('sound')+w,'flat','data-word="'+w+'"')).join('')+'</div>';
+    if(q.compare)board+='<div class="examples">'+q.bank.map(w=>btn('read',icon('sound')+w,'flat','data-word="'+w+'"')).join('')+'</div>';
     if(q.type==='tiles') board+='<div id="answer" class="answer"></div>';
     board+='<div class="bank '+q.type+'" '+(q.cards?'hidden':'')+'>'+q.bank.map((item,j)=>btn('pick',q.type==='picture'?pictureArt(item):item,'option '+(q.type==='picture'?'card':''),'data-j="'+j+'"')).join('')+'</div>';
   }
   return '<div class="row">'+back(returnPath(),unitNow?unitNow.tab+' · '+unitNow.name:pages[n].name)+'<strong class="counter" id="counter">'+(round.step+1)+' / '+deck.length+'</strong></div>'+
-    '<section class="paper task"><div class="meter"><div id="fill" style="width:'+100*round.step/deck.length+'%"></div></div>'+
+    '<section class="paper task'+(q.exchange?' conversation':'')+'"><div class="meter"><div id="fill" style="width:'+100*round.step/deck.length+'%"></div></div>'+
     '<div class="task-label"><span class="tag">'+(unitNow?caption(n,unitNow):pages[n].tag)+'</span>'+q.label+'</div><h1>'+q.title+'</h1>'+
     board+'<div role="status" id="notice">'+(q.cards?'Remember the pictures!':'')+'</div><div class="controls" id="controls" '+(q.cards?'hidden':'')+'>'+btn('hint',icon('hint')+'Hint','flat')+
     (q.type==='tiles'?btn('check','Check '+icon('check'),'primary','disabled'):'')+'</div></section>'+
@@ -195,7 +207,7 @@ function render(){
     const k=taskNow?taskNow.path:key(n,mode);
     if(!state[k]||typeof state[k].seed!=='number')state[k]={step:0,seed:Date.now()>>>0};
     round=state[k];
-    deck=taskNow?workbookDeck(taskNow,round.seed):makeDeck(n,mode,round.seed);
+    deck=taskNow?workbookDeck(taskNow,round.seed,round):makeDeck(n,mode,round.seed);
     if(!Number.isInteger(round.step)||round.step<0||round.step>deck.length)round.step=0;
     question=deck[round.step];
     if(question&&taskNow)state.resume=k;
@@ -231,6 +243,7 @@ function win(){
   const last=round.step===deck.length;
   if(last){
     round.sticker=true;
+    if(question.exchange==='chat')round.meetings=question.visit+1;
     if(taskNow&&state.resume===taskNow.path)delete state.resume;
     renderHeader();
   }
@@ -238,9 +251,10 @@ function win(){
   $('fill').style.width=100*round.step/deck.length+'%';
   stage.querySelectorAll('.option,.pair,.placed').forEach(el=>el.disabled=true);
   const answer=question.spoken;
-  note(answer?'✓ '+answer:'✓ Great work!','right');
+  if(question.exchange)finishExchange();
+  else note(answer?'✓ '+answer:'✓ Great work!','right');
   $('controls').innerHTML=btn('next',(last?(taskNow?'Finish':'My sticker'):'Next')+icon('go'),'primary pulse');
-  if(answer)speak(answer);else chime();
+  if(!question.exchange){if(answer)speak(answer);else chime();}
   $('controls').firstElementChild.focus({preventScroll:true});
   $('controls').scrollIntoView({block:'nearest'});
 }
@@ -261,6 +275,7 @@ function updateTiles(){
 function pick(el,j){
   if(won||!question)return;
   stopSound();
+  if(question.exchange)return chooseLine(el,question.bank[j]);
   if(question.type==='tiles'){
     if(chosen.includes(j))return;
     chosen.push(j);updateTiles();note('');
@@ -295,6 +310,7 @@ function check(){
   }
 }
 function hint(){
+  if(question.exchange)return friendHint();
   const q=question;
   if(q.type==='tiles'){
     let i=chosen.findIndex((j,pos)=>q.bank[j]!==q.answer[pos]);
@@ -331,7 +347,9 @@ document.addEventListener('click',e=>{
     case 'nav':route(path);break;
     case 'sound':
       state.muted=!state.muted;save();stopSound();renderHeader();
+      if(state.muted&&question?.exchange==='reply'&&!won)showPrompt();
       if(state.muted&&question?.listen&&!question.exactWord&&!won)note(question.clue,'tip');
+      if(question?.hinted&&!won)updateHintButton();
       if(!state.muted)chime();
       topbar.querySelector('[data-act=sound]').focus({preventScroll:true});break;
     case 'copy':
@@ -355,6 +373,8 @@ document.addEventListener('click',e=>{
     case 'links':guide.close();route('links');break;
     case 'guide':openGuide();break;
     case 'read':stage.querySelectorAll('.reading').forEach(x=>x.classList.remove('reading'));el.classList.add('reading');speak(word,true);break;
+    case 'listenFriend':listenFriend(el);break;
+    case 'line':speak(word,true,null,el);break;
     case 'hear':speak(won?question.spoken:question.clue&&!question.spell?question.clue:question.spoken,true);break;
     case 'pick':pick(el,+j);break;
     case 'pair':pair(el,+j);break;
@@ -362,7 +382,7 @@ document.addEventListener('click',e=>{
     case 'check':if(!won)check();break;
     case 'hint':if(!won)hint();break;
     case 'next':render();if(!question)chime();break;
-    case 'replay':delete round.tiles;delete round.solved;round.step=0;round.seed=Date.now()>>>0;save();render();break;
+    case 'replay':delete round.firstQuestion;delete round.tiles;delete round.solved;round.step=0;round.seed=Date.now()>>>0;save();render();break;
   }
 });
 window.addEventListener('hashchange',render);

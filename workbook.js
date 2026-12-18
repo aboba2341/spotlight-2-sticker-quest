@@ -72,12 +72,30 @@ unit(0,'hello','Hi','Let’s Go!',4,'flag',['hello','goodbye','fine','name'],
   practice('listen','Hello or Goodbye?',[
     hearWord('Hello!','Goodbye!'),hearWord('Bye!','Hi!'),
     hearWord('Hi!','Bye!'),hearWord('Goodbye!','Hello!')]),
-  exercise('Talk to Me',...hello),
-  readTask('My First Chat',
-    reply('Hello, Sam!','Hi, Ann!',['Bye, Ann!']),
-    tiles('I’m Tom.','I’m|Tom.','','Say your name'),
-    reply('I’m Mia. What’s your name?','I’m Jo.',['Fine, thanks.']),
-    reply('How are you?','Fine, thanks.',['I’m Tom.'])));
+  task('talk','Talk to Me',()=>[
+    reply('Hello!','Hi!',['Goodbye!']),
+    reply('What’s your name?','I’m Ben.',['Fine, thanks!']),
+    reply('How are you?','Fine, thanks!',['I’m Ben.']),
+    reply('Goodbye!','Bye!',['Hello!'])
+  ].map(q=>({...q,exchange:'reply',title:'Listen and reply'}))),
+  task('read','My First Chat',makeChat));
+
+const friendNames=['Mia','Tom','Lily','Sam','Lucy','Ben'];
+const chatQuestions={name:'What’s your name?',mood:'How are you?'};
+function makeChat(rand,progress={}){
+  const visit=progress.meetings||0;
+  const friend=friendNames[visit%friendNames.length];
+  const answers={name:'I’m '+friend+'.',mood:'Fine, thanks!'};
+  const first=progress.firstQuestion==='mood'?'mood':'name';
+  const second=first==='name'?'mood':'name';
+  const ask=(topic,other)=>reply(answers[topic],chatQuestions[topic],[chatQuestions[other]]);
+  return [
+    reply('Hi!','Hello!',['Goodbye!']),
+    ask(first,second),ask(second,first),
+    reply('Bye!','Goodbye, '+friend+'!',['Hello!'])
+  ].map((q,i)=>({...q,exchange:'chat',friend,visit,answers,first,
+    title:['Meet a friend','Ask a question','Ask another question','Time to go!'][i]}));
+}
 for(const [id,title,start,end,page,prize] of [
   ['a','A–H',0,8,6,'cat'],['b','I–Q',8,17,8,'queen'],['c','R–Z',17,26,10,'rabbit']
 ]){
@@ -268,11 +286,12 @@ for(const [i,list] of units.entries()){
     activityIndex.set(t.path,{unit:null,task:t});
   }
 }
-function workbookDeck(t,seed){
+function workbookDeck(t,seed,progress){
   const rand=rng(seed);
-  return prepare(t.make(rand).map(q=>({...q,label:t.name,
-    previewAnswers:t.path.startsWith('warmup/hello/')&&q.type==='choice'&&!q.exactWord
-  })),rand);
+  const items=prepare(t.make(rand,progress).map(q=>({...q,label:t.name})),rand);
+  // Keep the two question buttons in place while the friend card fills in.
+  if(items[0]?.exchange==='chat')items[2].bank=items[1].bank;
+  return items;
 }
 const projects=[
   [['Pick a letter',abc],['Pick another word',abc]],
