@@ -49,8 +49,8 @@ function linkUp(words){
 function test(clue,answer,wrong,title='Read and choose',visual=''){
   return {...reply(clue,answer,wrong,visual),title};
 }
-function hear(clue,answer,wrong){
-  return {...test(clue,answer,wrong,'Listen and choose'),listen:true};
+function hearWord(word,other){
+  return {...test(word,word,[other],'Listen and choose'),listen:true,exactWord:true,tip:word};
 }
 function sceneQuiz(clue,answer,options){
   return {type:'picture',title:'Read and find',clue,answer,spoken:answer,options:[answer,...options]};
@@ -70,8 +70,8 @@ function sounds(name,left,right,title='Match the sound'){
 const hello=firstLanguage().slice(0,4);
 unit(0,'hello','Hi','Let’s Go!',4,'flag',['hello','goodbye','fine','name'],
   practice('listen','Hello or Goodbye?',[
-    hear('Hello!','Hello!',['Goodbye!']),hear('Bye!','Goodbye!',['Hello!']),
-    hear('Hi!','Hi!',['Bye!']),hear('Goodbye!','Bye!',['Hi!'])]),
+    hearWord('Hello!','Goodbye!'),hearWord('Bye!','Hi!'),
+    hearWord('Hi!','Bye!'),hearWord('Goodbye!','Hello!')]),
   exercise('Talk to Me',...hello),
   readTask('My First Chat',
     reply('Hello, Sam!','Hi, Ann!',['Bye, Ann!']),
@@ -271,7 +271,7 @@ for(const [i,list] of units.entries()){
 function workbookDeck(t,seed){
   const rand=rng(seed);
   return prepare(t.make(rand).map(q=>({...q,label:t.name,
-    previewAnswers:t.path.startsWith('warmup/hello/')&&q.type==='choice'
+    previewAnswers:t.path.startsWith('warmup/hello/')&&q.type==='choice'&&!q.exactWord
   })),rand);
 }
 const projects=[

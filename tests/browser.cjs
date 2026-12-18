@@ -18,6 +18,17 @@ async function scenario(browser,width,height){
   const nav=dest=>tap('[data-path="'+dest+'"]');
   await p.waitForSelector('.cover');
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/home'+width+'.png',fullPage:true});
+  await nav('warmup');await nav('warmup/hello/listen');
+  await p.waitForSelector('.task');
+  assert.deepEqual(await p.locator('.task button').evaluateAll(bs=>bs.map(b=>b.dataset.act)),['hear','pick','pick','hint']);
+  for(let i=0;i<2;i++){
+    await tap('[data-act=hear]');
+    await p.waitForFunction(()=>player?.readyState>=2);
+    assert.equal(await p.innerText('#notice'),'');
+  }
+  await tap('[data-act=hint]');
+  assert.equal(await p.innerText('#notice'),await p.evaluate(()=>question.clue));
+  await tap('.brand');
   await nav('1');await nav('1/1a/book');await tap('[data-word=chair]');
   await p.waitForFunction(()=>player?.readyState>=2);
   await tap('.back');await nav('1/1a/listen');await tap('[data-act=hear]');

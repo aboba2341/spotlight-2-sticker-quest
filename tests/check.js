@@ -63,6 +63,14 @@ for(const [url,{task}] of activityIndex){
   for(let i=0;i<200;i++){
     const deck=workbookDeck(task,i*998917);
     assert.equal(deck.length,count);
+    if(url==='warmup/hello/listen'){
+      assert.equal(deck.map(q=>q.clue).sort().join(' '),'Bye! Goodbye! Hello! Hi!');
+      for(const q of deck){
+        assert(q.listen&&q.exactWord&&!q.previewAnswers);
+        assert.equal(q.bank.length,2);
+        for(const value of [q.answer,q.tip,q.spoken])assert.equal(value,q.clue);
+      }
+    }
     for(const q of deck){
       assert(recorded(q.spoken),q.spoken);
       if(!q.spell)assert(recorded(q.clue),q.clue);

@@ -147,7 +147,11 @@ function activity() {
       'pair '+(side==='a'&&q.pictures?'card':''),'data-side="'+side+'" data-j="'+j+'" aria-pressed="false"');
     board='<div class="pairs"><div>'+q.left.map((_,j)=>pairButton('a',j)).join('')+'</div><div>'+q.order.map(j=>pairButton('b',j)).join('')+'</div></div>';
   } else {
-    const clue=q.listen&&!state.muted?btn('reveal','Show words','flat'):q.clue?'<span class="speech '+(q.spell?'spelling':'')+'">'+q.clue+'</span>':'';
+    let clue='';
+    if(!q.exactWord){
+      if(q.listen&&!state.muted)clue=btn('reveal','Show words','flat');
+      else if(q.clue)clue='<span class="speech '+(q.spell?'spelling':'')+'">'+q.clue+'</span>';
+    }
     const visual=q.visual?'<span class="visual">'+pictureArt(q.visual)+'</span>':'';
     const sound=btn('hear',icon('sound')+(q.listen?'Listen':''),q.listen?'primary':'round','aria-label="Listen"');
     const intro=q.intro?'<p>'+q.intro+'</p>':'';
@@ -327,7 +331,7 @@ document.addEventListener('click',e=>{
     case 'nav':route(path);break;
     case 'sound':
       state.muted=!state.muted;save();stopSound();renderHeader();
-      if(state.muted&&question?.listen&&!won)note(question.clue,'tip');
+      if(state.muted&&question?.listen&&!question.exactWord&&!won)note(question.clue,'tip');
       if(!state.muted)chime();
       topbar.querySelector('[data-act=sound]').focus({preventScroll:true});break;
     case 'copy':
