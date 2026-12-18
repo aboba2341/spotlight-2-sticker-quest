@@ -18,16 +18,17 @@ const icons={
   play:'<path d="M6 4v16l14-8z" fill="currentColor"/>'
 };
 const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
-const star='<img width="34" height="34" src="assets/star.svg" alt="">';
+const asset=path=>window.questMedia?.[path]||path;
+const star='<img width="34" height="34" src="'+asset('assets/star.svg')+'"  alt="">';
 const scene=n=>'<span class="scene page'+n+'" aria-hidden="true"></span>';
 const key=(n,m)=>pages[n].id+'/'+m;
 const taskName=(n,m)=>m==='vocabulary'?'Vocabulary Task':n===0?'Words & Sounds':'Grammar Task';
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(state));}catch{}};
 let state={};
 try {const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&typeof saved==='object'&&!Array.isArray(saved))state=saved;}catch{}
+let unitNow,taskNow;
 let n=-1,mode='',deck=[],round,question,won=false,chosen=[],solved=[],selection=null;
 const finished=(i,m)=>!!state[key(i,m)]?.sticker;
-const total=()=>pages.reduce((t,p,i)=>t+modes.filter(m=>finished(i,m)).length,0);
 const route=hash=>{if(location.hash.slice(1)===hash)render();else location.hash=hash;};
 const btn=(action,text,cls='',attrs='')=>'<button type="button" class="'+cls+'" data-act="'+action+'" '+attrs+'>'+text+'</button>';
 const nav=(path,text,cls='')=>btn('nav',text,cls,'data-path="'+path+'"');
@@ -36,14 +37,16 @@ function pictureArt(word) {
   if(Array.isArray(word))return word.map(pictureArt).join('');
   let body;
   const idx=extras.indexOf(word);
-  if(numbers.includes(word))body='<span class="number">'+(numbers.indexOf(word)+1)+'</span>';
+  if(countWords.includes(word))body='<span class="number">'+(countWords.indexOf(word)+1)+'</span>';
+  else if(drawings[word])body=inkCard(word);
+  else if(word==='lamp')body=roomSticker(5);
   else if(word==='house')body=scene(2);
-  else if(['kitchen','pizza','orange juice'].includes(word))body='<img alt="" src="assets/'+slug(word)+'.svg">';
+  else if(['kitchen','pizza','orange juice'].includes(word))body='<img alt="" src="'+asset('assets/'+slug(word)+'.svg')+'">';
   else if(idx>=0)body='<span class="extra" style="background-position:'+(idx%4)*100/3+'% '+Math.floor(idx/4)*100/3+'%"></span>';
-  else if(speechWords.has(word))body='<img alt="" src="assets/cards/'+slug(word)+'.webp">';
+  else if(speechWords.has(word)||['dolphin','elephant'].includes(word))body='<img alt="" src="'+asset('assets/cards/'+slug(word)+'.webp')+'">';
   else if(alphabet.includes(word))body='<span class="letter">'+word.toUpperCase()+' '+word+'</span>';
   else if(['yellow','black','white','brown'].includes(word))body='<i class="swatch" style="background:'+(word==='brown'?'#83522f':word)+'"></i>';
-  else body='<span class="letter">'+word+'</span>';
+  else body='<span class="letter plain">'+word+'</span>';
   return '<span class="art" role="img" aria-label="'+word+'">'+body+'</span>';
 }
 function sticker(i,m,preview=false){
@@ -55,9 +58,9 @@ function sticker(i,m,preview=false){
 function renderHeader(){
   const home=btn('home','<span class="logo">'+star+'</span><span>Sticker Quest<small>Spotlight 2 · Part 1</small></span>','brand');
   const muted=!!state.muted;
-  topbar.innerHTML=home+'<div class="tools">'+nav('album',star+total()+' / 8','flat count')+
+  topbar.innerHTML=home+'<div class="tools">'+nav('album',star+total()+' / '+unitCount,'flat count')+
     btn('sound',icon(muted?'off':'sound'),'round','aria-label="Sound" aria-pressed="'+!muted+'"')+
-    btn('guide','?','round','aria-label="Как играть"')+'</div>';
+    btn('guide','?','round','aria-label="How to play"')+'</div>';
 }
 let player,serial=0,audioCtx;
 function stopSound(){
@@ -89,8 +92,11 @@ function speak(text,manual=false) {
     u.onerror=noVoice;
     speechSynthesis.speak(u);
   }
-  if(speechWords.has(text.toLowerCase())){
-    player=new Audio('assets/words/'+slug(text.toLowerCase())+'.mp3');
+  const word=text.toLowerCase();
+  const clip=speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
+    recordings[text]?'assets/voice/'+recordings[text]+'.mp3':null;
+  if(clip){
+    player=new Audio(asset(clip));
     player.play().catch(systemVoice);
   }else systemVoice();
 }
@@ -108,50 +114,10 @@ function chime(){
   }catch{}
 }
 const back=(where,text)=>nav(where,icon('back')+text,'flat back');
-function home(){
-  return '<div class="heading"><span class="eyebrow">MY STICKER BOOK</span><h1>Pick a page!</h1></div>'+
-    '<div class="pages">'+pages.map((p,i)=>nav(p.id,'<span class="tape"></span>'+scene(i)+'<span class="tag">'+p.tag+'</span>'+
-    '<strong>'+p.name+'</strong><span class="marks">'+modes.map(m=>sticker(i,m)).join('')+'<i class="arrow">'+icon('go')+'</i></span>','cover page'+i)).join('')+'</div>'+
-    '<div class="footnote">'+nav('album',icon('book')+(total()===8?'All 8 stickers!':'My stickers')+icon('more'),'flat')+'</div>';
-}
-function album(){
-  return '<div class="row">'+back('','All pages')+'</div><div class="heading"><h1>My stickers</h1><p>'+(total()===8?'You did it! All eight stickers are yours.':'Finish a task to collect a sticker.')+'</p></div><div class="albums">'+
-    pages.map((p,i)=>nav(p.id,scene(i)+'<strong>'+p.name+'</strong>'+modes.map(m=>sticker(i,m)).join(''),'album page'+i)).join('')+'</div>';
-}
-function modulePage(){
-  const p=pages[n];
-  return '<div class="row">'+back('','All pages')+'</div><div class="module paper"><div class="postcard">'+scene(n)+'<span class="tape"></span></div>'+
-    '<div class="choices"><span class="tag">'+p.tag+'</span><h1>'+p.name+'</h1><p>'+p.subtitle+'</p>'+
-    nav(p.id+'/book',icon('book')+'Picture Book'+icon('more'),'flat booklink')+
-    modes.map(m=>{
-      const k=key(n,m),r=state[k],len=makeDeck(n,m,1).length;
-      const progress=r?.step===len?'Complete!':r?.step?'Continue · '+r.step+' / '+len:len+' steps';
-      return nav(k,sticker(n,m)+'<span>'+taskName(n,m)+'<small>'+progress+'</small></span>'+icon('more'),'path');
-    }).join('')+'</div></div>';
-}
-// Mini readers cover the review and reading pages without an extra compulsory level.
-const miniReaders=[
-  [['Listen for ch and sh','chick, chips, chocolate','shell, she'],
-   ['Two sounds of th','thumb, thank you','this, that, the'],
-   ['Two ways to write the same sound','phone, photo','family, food']],
-  [['School day','Hi! I’m Ruby.','This is my brother, Tom.','He’s got a yellow pencil.','I’ve got a blue pen.']],
-  [['Come and play!','Come to my house!','We’ve got a tree house.','It’s in the garden.'],
-   ['Listen and compare','bed, red, pen','green, tree, three']],
-  [['In the garden','We’ve got apples in our garden.','I like apples. Do you?'],
-   ['At the table','In Russia, some families make blini.','I like blini with honey.'],
-   ['Listen and compare','chocolate, chick, chips','cake, candle, kitchen']]
-];
 function bonus(){
   return '<details class="reader"><summary>Read & listen</summary>'+
     miniReaders[n].map(([title,...lines])=>'<h2>'+title+'</h2>'+lines.map(line=>
       btn('read',icon('sound')+line,'line','data-word="'+line+'"')).join('')).join('')+'</details>';
-}
-function dictionary(){
-  return '<div class="row">'+back(pages[n].id,pages[n].name)+nav(key(n,'vocabulary'),'Play'+icon('play'),'primary')+
-    '</div><div class="heading small"><h1>Picture Book</h1><p>Tap and say it!</p><div role="status" id="notice"></div></div>'+
-    glossaries[n].map(([label,...words])=>'<section class="dict"><h2>'+label+'</h2><div class="words">'+
-      words.map(w=>btn('read',pictureArt(w)+'<span>'+w+'</span>','word','data-word="'+w+'"')).join('')+'</div></section>').join('')+
-    bonus()+'<div class="footnote">'+nav(key(n,'vocabulary'),'Vocabulary Task '+icon('go'),'primary')+'</div>';
 }
 function prize(){
   const other=modes.find(m=>m!==mode);
@@ -161,6 +127,18 @@ function prize(){
     (finished(n,other)?nav('album','My stickers '+icon('go'),'primary'):nav(key(n,other),taskName(n,other)+icon('go'),'primary'))+'</div></section>';
 }
 
+function memoryBoard(q,hidden){
+  return '<div class="memory">'+q.cards.map(w=>hidden&&w===q.answer?
+    '<span class="art missing">?</span>':pictureArt(w)).join('')+'</div>'+
+    (hidden?btn('peek','Look again','flat'):btn('hide','I’m ready!','primary'));
+}
+function showMemory(hidden){
+  $('memory').innerHTML=memoryBoard(question,hidden);
+  stage.querySelector('.bank').hidden=!hidden;
+  $('controls').hidden=!hidden;
+  note(hidden?'':'Remember the pictures!');
+  (hidden?stage.querySelector('.option'):$('memory').querySelector('button')).focus({preventScroll:true});
+}
 function activity() {
   const q=question;
   let board='';
@@ -169,44 +147,68 @@ function activity() {
       'pair '+(side==='a'&&q.pictures?'card':''),'data-side="'+side+'" data-j="'+j+'" aria-pressed="false"');
     board='<div class="pairs"><div>'+q.left.map((_,j)=>pairButton('a',j)).join('')+'</div><div>'+q.order.map(j=>pairButton('b',j)).join('')+'</div></div>';
   } else {
-    const clue=q.clue?'<span class="speech '+(q.spell?'spelling':'')+'">'+q.clue+'</span>':'';
+    const clue=q.listen&&!state.muted?btn('reveal','Show words','flat'):q.clue?'<span class="speech '+(q.spell?'spelling':'')+'">'+q.clue+'</span>':'';
     const visual=q.visual?'<span class="visual">'+pictureArt(q.visual)+'</span>':'';
-    const sound=btn('hear',icon('sound'),'round','aria-label="Listen"');
+    const sound=btn('hear',icon('sound')+(q.listen?'Listen':''),q.listen?'primary':'round','aria-label="Listen"');
     const intro=q.intro?'<p>'+q.intro+'</p>':'';
-    board=intro+'<div class="clue">'+visual+clue+sound+'</div>';
+    board=intro+'<div class="clue">'+visual+(q.listen?sound+clue:clue+sound)+'</div>';
+    if(q.cards)board='<div id="memory">'+memoryBoard(q,false)+'</div>';
+    if(q.compare||q.previewAnswers)board+='<div class="examples">'+q.bank.map(w=>btn('read',icon('sound')+w,'flat','data-word="'+w+'"')).join('')+'</div>';
     if(q.type==='tiles') board+='<div id="answer" class="answer"></div>';
-    board+='<div class="bank '+q.type+'">'+q.bank.map((item,j)=>btn('pick',q.type==='picture'?pictureArt(item):item,'option '+(q.type==='picture'?'card':''),'data-j="'+j+'"')).join('')+'</div>';
+    board+='<div class="bank '+q.type+'" '+(q.cards?'hidden':'')+'>'+q.bank.map((item,j)=>btn('pick',q.type==='picture'?pictureArt(item):item,'option '+(q.type==='picture'?'card':''),'data-j="'+j+'"')).join('')+'</div>';
   }
-  return '<div class="row">'+back(pages[n].id,pages[n].name)+'<strong class="counter" id="counter">'+(round.step+1)+' / '+deck.length+'</strong></div>'+
+  return '<div class="row">'+back(returnPath(),unitNow?unitNow.tab+' · '+unitNow.name:pages[n].name)+'<strong class="counter" id="counter">'+(round.step+1)+' / '+deck.length+'</strong></div>'+
     '<section class="paper task"><div class="meter"><div id="fill" style="width:'+100*round.step/deck.length+'%"></div></div>'+
-    '<div class="task-label"><span class="tag">'+pages[n].tag+'</span>'+q.label+'</div><h1>'+q.title+'</h1>'+
-    board+'<div role="status" id="notice"></div><div class="controls" id="controls">'+btn('hint',icon('hint')+'Hint','flat')+
-    (q.type==='tiles'?btn('check','Check '+icon('check'),'primary','disabled'):'')+'</div></section>';
+    '<div class="task-label"><span class="tag">'+(unitNow?caption(n,unitNow):pages[n].tag)+'</span>'+q.label+'</div><h1>'+q.title+'</h1>'+
+    board+'<div role="status" id="notice">'+(q.cards?'Remember the pictures!':'')+'</div><div class="controls" id="controls" '+(q.cards?'hidden':'')+'>'+btn('hint',icon('hint')+'Hint','flat')+
+    (q.type==='tiles'?btn('check','Check '+icon('check'),'primary','disabled'):'')+'</div></section>'+
+    (location.protocol.startsWith('http')?'<div class="share">'+btn('copy','Copy link','flat')+'</div>':'');
 }
 function render(){
   stopSound();
-  const [id,kind]=location.hash.slice(1).split('/');
+  const path=location.hash.slice(1);
+  const [id,kind,part]=path.split('/');
   n=pages.findIndex(p=>p.id===id);mode=kind;
   document.body.className='page'+n;
   renderHeader();
   won=false;chosen=[];solved=[];selection=null;question=null;
   let html;
+  const entry=activityIndex.get(path);
+  taskNow=entry?.task;
+  unitNow=units[n]?.find(u=>u.id===kind);
+  if(unitNow){state['tab-'+n]=unitNow.id;save();}
   if(id==='album')html=album();
+  else if(id==='links')html=lessonLinks();
   else if(n<0)html=home();
-  else if(kind==='book')html=dictionary();
-  else if(!modes.includes(mode))html=modulePage();
-  else {
-    const k=key(n,mode);
+  else if(kind==='book'||(unitNow&&part==='book'))html=dictionary();
+  else if(kind==='reading')html=readingPage();
+  else if(kind==='stickers')html=collection();
+  else if(kind==='portfolio')html=portfolio();
+  else if(!taskNow&&!modes.includes(mode)){
+    unitNow=unitNow||currentPage(n);
+    html=modulePage();
+  }else {
+    const k=taskNow?taskNow.path:key(n,mode);
     if(!state[k]||typeof state[k].seed!=='number')state[k]={step:0,seed:Date.now()>>>0};
     round=state[k];
-    deck=makeDeck(n,mode,round.seed);
+    deck=taskNow?workbookDeck(taskNow,round.seed):makeDeck(n,mode,round.seed);
     if(!Number.isInteger(round.step)||round.step<0||round.step>deck.length)round.step=0;
     question=deck[round.step];
-    html=question?activity():prize();
+    if(question&&taskNow)state.resume=k;
+    html=question?activity():taskNow?workbookPrize():prize();
     save();
   }
   stage.innerHTML=html;
-  if(question?.type==='tiles')updateTiles();
+  if(question?.type==='tiles'){
+    chosen=round.tiles||[];
+    updateTiles();
+  }
+  if(question?.type==='pairs'){
+    solved=round.solved||[];
+    for(const j of solved)stage.querySelectorAll('.pair[data-j="'+j+'"]').forEach(el=>{
+      el.classList.add('correct');el.disabled=true;
+    });
+  }
   window.scrollTo(0,0);
   stage.focus({preventScroll:true});
   document.title=(n<0?'Sticker Quest':pages[n].name)+' · Spotlight 2';
@@ -218,15 +220,22 @@ function note(text,kind=''){
 function win(){
   if(won)return;
   won=true;
+  if(question.cards)$('memory').innerHTML='<div class="memory">'+pictureArt(question.cards)+'</div>';
+  delete round.tiles;
+  delete round.solved;
   round.step++;
   const last=round.step===deck.length;
-  if(last){round.sticker=true;renderHeader();}
+  if(last){
+    round.sticker=true;
+    if(taskNow&&state.resume===taskNow.path)delete state.resume;
+    renderHeader();
+  }
   save();
   $('fill').style.width=100*round.step/deck.length+'%';
   stage.querySelectorAll('.option,.pair,.placed').forEach(el=>el.disabled=true);
   const answer=question.spoken;
   note(answer?'✓ '+answer:'✓ Great work!','right');
-  $('controls').innerHTML=btn('next',(last?'My sticker':'Next')+icon('go'),'primary pulse');
+  $('controls').innerHTML=btn('next',(last?(taskNow?'Finish':'My sticker'):'Next')+icon('go'),'primary pulse');
   if(answer)speak(answer);else chime();
   $('controls').firstElementChild.focus({preventScroll:true});
   $('controls').scrollIntoView({block:'nearest'});
@@ -238,6 +247,7 @@ function wrong(el){
   }
 }
 function updateTiles(){
+  round.tiles=chosen;save();
   const bank=question.bank;
   $('answer').innerHTML=chosen.map((j,i)=>btn('undo',bank[j],'placed','data-pos="'+i+'"')).join('')+
     (chosen.length<bank.length?'<span class="blank">…</span>':'');
@@ -246,6 +256,7 @@ function updateTiles(){
 }
 function pick(el,j){
   if(won||!question)return;
+  stopSound();
   if(question.type==='tiles'){
     if(chosen.includes(j))return;
     chosen.push(j);updateTiles();note('');
@@ -265,7 +276,7 @@ function pair(el,j){
   const first=selection;
   selection=null;first.setAttribute('aria-pressed','false');
   if(+first.dataset.j!==j)return wrong(el);
-  solved.push(j);
+  solved.push(j);round.solved=solved;save();
   for(const item of [first,el]){item.classList.add('correct');item.disabled=true;}
   speak(question.right[j]);
   if(solved.length===question.left.length)win();
@@ -301,6 +312,7 @@ function hint(){
   return note(q.tip||(q.spell?'Say: '+q.spoken:'Starts with: '+q.answer.slice(0,Math.min(3,Math.max(1,q.answer.length-1)))+'…'),'tip');
 }
 function openGuide(){
+  stopSound();
   $('confirm').hidden=true;$('reset').hidden=false;guide.showModal();
 }
 $('reset').onclick=()=>{$('confirm').hidden=false;$('reset').hidden=true;};
@@ -313,7 +325,30 @@ document.addEventListener('click',e=>{
   switch(act){
     case 'home':route('');break;
     case 'nav':route(path);break;
-    case 'sound':state.muted=!state.muted;save();stopSound();renderHeader();if(!state.muted)chime();break;
+    case 'sound':
+      state.muted=!state.muted;save();stopSound();renderHeader();
+      if(state.muted&&question?.listen&&!won)note(question.clue,'tip');
+      if(!state.muted)chime();
+      topbar.querySelector('[data-act=sound]').focus({preventScroll:true});break;
+    case 'copy':
+      navigator.clipboard?.writeText(location.href).then(()=>el.textContent='Link copied!',()=>el.textContent='Copy the address above');
+      if(!navigator.clipboard)el.textContent='Copy the address above';
+      break;
+    case 'hide':showMemory(true);break;
+    case 'peek':showMemory(false);break;
+    case 'reveal':el.replaceWith(question.clue);break;
+    case 'project':{
+      const k=key(n,'project');
+      const list=state[k]||[];
+      list[pos]=projects[n][pos][1][j];state[k]=list;save();stopSound();
+      const y=window.scrollY,wasComplete=!!stage.querySelector('.project .line');
+      stage.innerHTML=portfolio();
+      const active=stage.querySelector('[data-act=project][data-pos="'+pos+'"][data-j="'+j+'"]');
+      active.focus({preventScroll:true});window.scrollTo(0,y);
+      if(list[0]&&list[1]&&!wasComplete)stage.querySelector('.project .line').focus();
+      speak(list[pos]);break;
+    }
+    case 'links':guide.close();route('links');break;
     case 'guide':openGuide();break;
     case 'read':stage.querySelectorAll('.reading').forEach(x=>x.classList.remove('reading'));el.classList.add('reading');speak(word,true);break;
     case 'hear':speak(won?question.spoken:question.clue&&!question.spell?question.clue:question.spoken,true);break;
@@ -323,7 +358,7 @@ document.addEventListener('click',e=>{
     case 'check':if(!won)check();break;
     case 'hint':if(!won)hint();break;
     case 'next':render();if(!question)chime();break;
-    case 'replay':round.step=0;round.seed=Date.now()>>>0;save();render();break;
+    case 'replay':delete round.tiles;delete round.solved;round.step=0;round.seed=Date.now()>>>0;save();render();break;
   }
 });
 window.addEventListener('hashchange',render);

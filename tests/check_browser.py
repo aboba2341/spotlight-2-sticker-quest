@@ -49,6 +49,7 @@ def scenario(page,url,width,shots):
     page.wait_for_selector('.cover')
     # The first board is played with actual pointer or touch events.
     tap('[data-path="starter"]')
+    tap('.practice-menu summary')
     tap('[data-path="starter/vocabulary"]')
     page.wait_for_selector('.pairs')
     grab('pairs');ok()
@@ -75,6 +76,7 @@ def scenario(page,url,width,shots):
         grab('dictionary-'+sec)
         tap('.back')
         for mode in ['vocabulary','grammar']:
+            tap('.practice-menu summary')
             tap(f'[data-path="{sec}/{mode}"]')
             page.wait_for_selector('.task')
             if sec=='2' and mode=='grammar': grab('sentence')
@@ -122,9 +124,9 @@ def scenario(page,url,width,shots):
     page.wait_for_selector('.album')
     assert page.locator('.earned').count()==8
     grab('album')
-    tap('[data-path="1"]');tap('[data-path="1/grammar"]')
+    tap('[data-path="1/grammar"]')
     tap('[data-act=replay]')
-    assert page.evaluate("total()===8 && round.step===0")
+    assert page.evaluate('finished(2,"grammar") && round.step===0')
     tap('[data-act=guide]');tap('#reset');tap('#no');tap('#reset');tap('#yes')
     page.wait_for_selector('.cover')
     assert page.evaluate("total()") == 0

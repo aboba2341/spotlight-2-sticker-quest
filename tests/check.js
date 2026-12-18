@@ -46,3 +46,40 @@ for(let n=0;n<pages.length;n++){
 console.table([['Page','Task','Steps','Pair boards','Answers'],...stats]);
 console.log('200 seeds x 8 decks OK.');
 
+const data=vm.runInNewContext(['course','workbook','voices'].map(f=>fs.readFileSync(path.join(root,f+'.js'),'utf8')).join('\n')+
+  ';({units,extrasByPage,activityIndex,workbookDeck,recordings,countWords})');
+const {activityIndex,units,workbookDeck,recordings}=data;
+const recorded=w=>!w||speechWords.has(w.toLowerCase())||Object.hasOwn(recordings,w);
+for(const [w,id] of Object.entries(recordings))assert(fs.statSync(path.join(root,'assets/voice',id+'.mp3')).size>800,w);
+assert.equal(data.countWords.length,12);
+assert.equal(units.flat().length,23);
+assert.equal(activityIndex.size,units.flat().flatMap(u=>u.tasks).length+data.extrasByPage.flat().length);
+for(const u of units.flat())for(const w of u.words)assert(recorded(w),w);
+let steps=0;
+for(const [url,{task}] of activityIndex){
+  assert.equal(url,task.path);
+  const count=task.make(()=>0).length;
+  steps+=count;
+  for(let i=0;i<200;i++){
+    const deck=workbookDeck(task,i*998917);
+    assert.equal(deck.length,count);
+    for(const q of deck){
+      assert(recorded(q.spoken),q.spoken);
+      if(!q.spell)assert(recorded(q.clue),q.clue);
+      if(q.type==='pairs'){
+        assert.equal(new Set(q.order).size,q.left.length);
+        assert.equal(new Set(q.right).size,q.left.length);
+        q.right.forEach(w=>assert(recorded(w),w));
+      }else if(q.type==='tiles'){
+        assert.deepEqual([...q.bank].sort(),[...q.answer].sort());
+        assert.notEqual(q.bank.join(' '),q.answer.join(' '));
+      }else{
+        assert(q.bank.length>=2);
+        assert.equal(q.bank.filter(w=>w===q.answer).length,1,url);
+        assert.equal(new Set(q.bank).size,q.bank.length);
+        if(q.compare||q.previewAnswers)q.bank.forEach(w=>assert(recorded(w),w));
+      }
+    }
+  }
+}
+console.log(activityIndex.size,'new activities,',steps,'steps,',Object.keys(recordings).length,'new recordings. 200 seeds OK.');

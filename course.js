@@ -1,5 +1,5 @@
 'use strict';
-// A lesson has a picture book plus two independent game decks.
+// Original mixed practice. Keep deck order stable for v1 bookmarks.
 // Stable per-round shuffling lets the pupil revisit unfinished work.
 const pages = [
   { id:'warmup', tag:'Warm-up', name:'Let’s Go!', subtitle:'Hello • Letters • Sounds' },
@@ -200,6 +200,9 @@ function makeDeck(n,mode,seed) {
   const rand = rng(seed);
   const items = mode==='vocabulary' ? vocab(n,rand) :
     [firstLanguage,starterLanguage,homeLanguage,birthdayLanguage][n]();
+  return prepare(items,rand);
+}
+function prepare(items,rand){
   return items.map(q=>{
     if(q.type==='pairs') {
       const pairs=q.items.map(x=>typeof x==='string'?[x,x]:x);

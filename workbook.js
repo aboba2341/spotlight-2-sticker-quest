@@ -1,0 +1,302 @@
+'use strict';
+// A lesson has its own word list and independently replayable activities.
+// IDs are public links and progress keys. Never derive them from menu order.
+const countWords=[...numbers,'eleven','twelve'];
+const family=['mummy','daddy','grandma','grandpa','brother','sister'];
+const colours=['red','blue','green','yellow','white'];
+const furniture=['chair','bed','radio','table','tree house'];
+const places=['kitchen','garden','bedroom','tree house'];
+const rooms=['living room','bathroom','bedroom','kitchen','garden'];
+const snacks=['burger','chips','apple','banana','sandwich','chocolate'];
+const menu=['ice cream','pizza','milk','orange juice','chocolate','cake'];
+const abc='ant bed cat dog egg flag glass horse ink jug kangaroo lamp mouse nest orange pin queen rabbit snake tree umbrella vest window box yacht zip'.split(' ');
+const units=pages.map(()=>[]);
+function unit(n,id,tab,name,page,prize,words,...tasks){
+  units[n].push({id,tab,name,page,prize,words,tasks});
+}
+const task=(id,name,make)=>({id,name,make});
+function practice(id,name,items,size=5){
+  return task(id,name,r=>shuffled(items,r).slice(0,size));
+}
+const exercise=(name,...items)=>practice('talk',name,items);
+const readTask=(name,...items)=>practice('read',name,items);
+function find(words,name='Listen & Find',size=5){
+  return task('listen',name,r=>shuffled(words,r).slice(0,size).map(w=>({
+    ...picture(w,words,r),listen:true,title:'Listen and choose'
+  })));
+}
+function labels(words,name='Find the Word'){
+  return task('words',name,r=>shuffled(words,r).slice(0,5).map(w=>word(w,words,r)));
+}
+function spell(words,first=false){
+  return task('spell',first?'First Letters':'Missing Letters',r=>shuffled(words,r).slice(0,5)
+    .map(w=>letter(w,r,first?(w==='box'?2:0):undefined)));
+}
+function memory(words){
+  return task('memory','What’s Missing?',r=>shuffled(words,r).slice(0,4).map(w=>{
+    const others=shuffled(words.filter(item=>item!==w),r);
+    const cards=shuffled([w,...others.slice(0,3)],r);
+    return {type:'choice',title:'What’s missing?',cards,answer:w,spoken:w,
+      options:[w,...others.slice(0,2)],tip:'Tap Look again to see all four pictures.'};
+  }));
+}
+function linkUp(words){
+  return task('pairs','Match the Pairs',r=>{
+    const mix=shuffled(words,r);
+    return [pairs(mix.slice(0,3)),pairs(mix.slice(-3))];
+  });
+}
+function test(clue,answer,wrong,title='Read and choose',visual=''){
+  return {...reply(clue,answer,wrong,visual),title};
+}
+function hear(clue,answer,wrong){
+  return {...test(clue,answer,wrong,'Listen and choose'),listen:true};
+}
+function sceneQuiz(clue,answer,options){
+  return {type:'picture',title:'Read and find',clue,answer,spoken:answer,options:[answer,...options]};
+}
+function blends(list){
+  return practice('spell','Two Letters',list.map(([w,sound])=>({
+    type:'choice',title:'Find the missing letters',clue:w.replace(sound,'__'),visual:w,
+    options:['ch','sh','th','ph'],answer:sound,spoken:w,spell:true
+  })),6);
+}
+// Each side is represented by a spoken word. No IPA or microphone required.
+function sounds(name,left,right,title='Match the sound'){
+  return task('sounds',name,r=>shuffled([left,right].flatMap((side,i)=>side.slice(1).map(w=>({
+    ...test(w,side[0],[(i?left:right)[0]],title),compare:true,spoken:w
+  }))),r).slice(0,6));
+}
+const hello=firstLanguage().slice(0,4);
+unit(0,'hello','Hi','Let’s Go!',4,'flag',['hello','goodbye','fine','name'],
+  practice('listen','Hello or Goodbye?',[
+    hear('Hello!','Hello!',['Goodbye!']),hear('Bye!','Goodbye!',['Hello!']),
+    hear('Hi!','Hi!',['Bye!']),hear('Goodbye!','Bye!',['Hi!'])]),
+  exercise('Talk to Me',...hello),
+  readTask('My First Chat',
+    reply('Hello, Sam!','Hi, Ann!',['Bye, Ann!']),
+    tiles('I’m Tom.','I’m|Tom.','','Say your name'),
+    reply('I’m Mia. What’s your name?','I’m Jo.',['Fine, thanks.']),
+    reply('How are you?','Fine, thanks.',['I’m Tom.'])));
+for(const [id,title,start,end,page,prize] of [
+  ['a','A–H',0,8,6,'cat'],['b','I–Q',8,17,8,'queen'],['c','R–Z',17,26,10,'rabbit']
+]){
+  const list=abc.slice(start,end);
+  unit(0,id,id,'My Letters! '+title,page,prize,list,
+    find(list),labels(list,'Picture Hunt'),spell(list,true),memory(list));
+}
+const shch=['sheep','fish','ship','chick','cheese','shell'];
+const thph=['thumb','three','photo','dolphin','elephant','phone'];
+unit(0,'d','d','Sh and Ch',12,'chick',shch,
+  find(shch),sounds('Sound Baskets',['ship','shell','sheep','fish'],['chick','cheese','chocolate','chips']),
+  blends(shch.map(w=>[w,w.includes('sh')?'sh':'ch'])));
+unit(0,'e','e','Th and Ph',14,'dolphin',[...thph,'the','this'],
+  find(thph),sounds('Two Sounds of Th',['three','thumb','thanks','thin'],['this','the','that','they'],'Match the first sound'),
+  blends(thph.map(w=>[w,w.includes('ph')?'ph':'th'])));
+unit(0,'f','f','Big and Small!',16,'pencil',alphabet,
+  ...[0,9,18].map((start,i)=>task('set'+(i+1),['A–I','J–R','S–Z'][i]+' Partners',r=>{
+    const list=shuffled(alphabet.slice(start,start+9),r);
+    return [0,3,6].map(j=>pairs(list.slice(j,j+3).map(c=>[c.toUpperCase(),c]),'Big and small letters'));
+  })),spell(abc,true));
+const school=['pen','pencil','book','workbook'];
+const starter=starterLanguage();
+unit(1,'hello-a','1a','Hello!',18,'brother',['brother','sister','hello','name'],
+  practice('listen','Meet the Family',['brother','sister'].flatMap((w,i)=>[w,'This is my '+w+'.'].map(clue=>({
+    ...sceneQuiz(clue,w,[i?'brother':'sister']),title:'Listen and choose',listen:true
+  })))),
+  exercise('Name Tags',gap('What’s ___ name?','his',['her'],'brother','He → his'),
+    gap('___ name is Kim.','Her',['His'],'sister','She → her'),
+    tiles('This is Ben.','He’s|my|brother.','brother'),tiles('This is Ann.','She’s|my|sister.','sister')),
+  readTask('My First Friends',...starter.slice(0,4)));
+unit(1,'hello-b','1b','In Class',20,'sister',school,
+  find(school),memory(school),exercise('Class Robot',...classPhrases(),tiles('Time to read!','Open|your|books!','book'),
+    tiles('Time to go!','Close|your|books!','book')),spell(school));
+unit(1,'family-a','2a','My Family',22,'grandpa',family,find(family),linkUp(family),
+  exercise('Family Tree',...family.map(w=>tiles('Who’s this?','This|is|my|'+w+'.',w,'Build a reply'))),
+  readTask('His or Her?',...family.map((w,i)=>{
+    const male=['daddy','grandpa','brother'].includes(w);
+    return gap('___ name is '+['May','Ben','Rose','Jim','Tom','Ann'][i]+'.',male?'His':'Her',[male?'Her':'His'],w,'He → his. She → her.','This is my '+w+'.');
+  })));
+unit(1,'family-b','2b','Colours & Family',24,'grandma',colours,
+  find(colours,'Colour Studio'),
+  exercise('What Colour?',...colours.map(c=>tiles('What colour is it?','It’s|'+c+'.',c,'Build a reply')),
+    ask('It’s red.','What|colour|is|it?','red')),
+  practice('family','Have You Got?',[
+    reply('Have you got a sister?','Yes, I have.',['Yes, I am.','Yes, he has.'],'sister'),
+    reply('Have you got a brother?','No, I haven’t.',['No, I’m not.','No, she hasn’t.'],'sad'),
+    tiles('My family','I’ve|got|a|brother.','brother'),
+    gap('He ___ got a sister.','has',['have','is'],['brother','sister']),
+    gap('You ___ got a pen.','have',['has','are'],'pen'),
+    ask('Yes, I have.','Have|you|got|a|sister?','sister')]),
+  readTask('Read the Labels',...colours.map((c,i)=>sceneQuiz('Find '+c+'.',c,[colours[(i+1)%5],colours[(i+2)%5]]))));
+const homeBank=homeLanguage();
+unit(2,'1a','1a','My Things',26,'chair',furniture,
+  find(furniture),exercise('What’s This?',...homeBank.slice(0,3),
+    gap('It’s ___ bed.','a',['an','am'],'bed'),tiles('What’s this?','It’s|a|tree|house.','tree house','Build a reply')),
+  labels(furniture,'Read & Match'),spell(furniture));
+unit(2,'1b','1b','Two Rooms',28,'radio',furniture,
+  memory(furniture),exercise('Yes or No?',...furniture.map((w,i)=>{
+    const yes=i%2===0;
+    return reply('Is it a '+(yes?w:furniture[i-1])+'?',yes?'Yes, it is.':'No, it isn’t.',[yes?'No, it isn’t.':'Yes, it is.'],w);
+  })),
+  practice('got','Who’s Got It?',[...homeBank.slice(4,7),tiles('Our room','We’ve|got|a|table.','table'),
+    gap('She ___ got a bed.','has',['have','am'],['sister','bed'])]),
+  readTask('Room Detective',...furniture.map((w,i)=>sceneQuiz('I’ve got a '+w+'.',w,[furniture[(i+1)%5],furniture[(i+2)%5]]))));
+unit(2,'2a','2a','Where’s Mum?',30,'window',[...places,'house','black','brown'],
+  find([...places,'black','brown']),exercise('One or Two?',
+    gap('Where ___ Mum and Dad?','are',['is','am'],['mummy','daddy']),
+    gap('Where ___ Grandpa?','is',['are','am'],'grandpa'),
+    tiles('Where are Mum and Dad?','They’re|in|the|kitchen.','kitchen'),...homeBank.slice(8,10)),
+  readTask('House Map',...places.map((w,i)=>sceneQuiz('She’s in the '+w+'.',w,[places[(i+1)%4],places[(i+2)%4]]))),
+  spell(places));
+unit(2,'2b','2b','Find My Family',32,'plant',places,
+  practice('listen','Listen Twice',places.map((w,i)=>({
+    ...sceneQuiz('Mum is in the '+w+'. Dad is in the '+places[(i+1)%4]+'.',w,[places[(i+1)%4],places[(i+2)%4]]),
+    title:'Where’s Mum?',listen:true
+  }))),
+  exercise('He or She?',...homeBank.slice(8,13)),
+  readTask('Follow the Clues',...places.map((w,i)=>sceneQuiz('Ben is in the '+places[(i+1)%4]+'. Tom is in the '+w+'. Where’s Tom?',w,[places[(i+1)%4],places[(i+2)%4]]))));
+unit(2,'3a','3a','In the Bath!',34,'sofa',[...rooms,'bath','door','window'],
+  find(['living room','bathroom','bath','door','window']),exercise('Hide and Seek',...homeBank.slice(13)),
+  readTask('True or False?',...rooms.map((w,i)=>{
+    const yes=i%2===1;
+    return test('Mum is in the '+(yes?w:rooms[(i+1)%5])+'.',yes?'True':'False',[yes?'False':'True'],'Look and read',['mummy',w]);
+  })),spell(['bathroom','bath','living room','door','window']));
+unit(2,'3b','3b','I Spy!',36,'lamp',['red','bed','egg','green','queen','sheep'],
+  practice('listen','I Spy!',furniture.map((w,i)=>({...sceneQuiz('I can see a '+w+'.',w,[furniture[(i+1)%5],furniture[(i+2)%5]]),listen:true,title:'Listen and find'}))),
+  exercise('Furnish My House',...rooms.map((w,i)=>tiles('Where’s the '+furniture[i%4]+'?','It’s|in|the|'+w+'.',[furniture[i%4],w]))),
+  sounds('Red or Green?',['red','bed','egg','pen'],['green','queen','sheep','tree'],'Match the vowel sound'));
+const birthday=birthdayLanguage();
+unit(3,'4a','4a','My Birthday!',44,'balloons',[...countWords,'happy','sad','party','candle'],
+  find(countWords.slice(0,6),'One to Six',6),{...find(countWords.slice(6),'Seven to Twelve',6),id:'listen-2'},
+  exercise('Birthday Chat',...birthday.slice(0,4),tiles('How old are you?','I’m|twelve.','twelve')),
+  labels(countWords,'Read the Numbers'));
+unit(3,'4b','4b','Party Faces',46,'present',['happy','sad','candle','party',...countWords],
+  practice('listen','How Old?',countWords.map((w,i)=>({...sceneQuiz('I’m '+w+' today!',w,[countWords[(i+1)%12],countWords[(i+2)%12]]),listen:true,title:'Listen and count'}))),
+  exercise('Who or What?',gap('___ happy.','He’s',['They’re','I'],['brother','happy']),
+    gap('___ sad.','She’s',['They’re','He’s'],['sister','sad']),
+    gap('___ a party!','It’s',['They’re','We’re'],'party'),
+    gap('___ candles.','They’re',['It’s','He’s'],['candle','candle'])),
+  readTask('Read My Card',...['Sam','Jo','Kim','Tom','Meg'].map((name,i)=>sceneQuiz('My name is '+name+'. I’m '+countWords[i+7]+'. I’m from London.',countWords[i+7],[countWords[i+6],countWords[i+4]]))),
+  spell(countWords.slice(6)));
+unit(3,'5a','5a','Yummy Chocolate!',48,'apple',snacks,
+  find(snacks),spell(snacks),exercise('One or More?',birthday[4],birthday[5],birthday[9],
+    gap('One fish, two ___.','fish',['fishs'],'fish'),gap('One banana, two ___.','bananas',['banana'],['banana','banana'])),
+  readTask('Read the Menu',...snacks.map((w,i)=>sceneQuiz('I like '+['burgers','chips','apples','bananas','sandwiches','chocolate'][i]+'.',w,[snacks[(i+1)%6],snacks[(i+2)%6]]))));
+unit(3,'5b','5b','At the Picnic',50,'sandwich',['egg','biscuit','cheese','cake',...snacks],
+  linkUp(['egg','biscuit','cheese','cake','chocolate']),exercise('Food Survey',
+    ...birthday.slice(11,14),reply('Do you like cheese?','Yes, I do.',['Yes, I am.','Yes, he does.'],['happy','cheese'])),
+  practice('friends','My Friends',[birthday[18],birthday[19],
+    gap('She doesn’t ___ apples.','like',['likes','liking'],['sister','apple']),
+    tiles('He says no.','He|doesn’t|like|eggs.',['brother','egg'])]),
+  readTask('Picnic Clues',...snacks.map((w,i)=>{
+    const list=['burgers','chips','apples','bananas','sandwiches','chocolate'];
+    return sceneQuiz('I don’t like '+list[(i+1)%6]+'. I like '+list[i]+'.',w,[snacks[(i+1)%6],snacks[(i+2)%6]]);
+  })));
+unit(3,'6a','6a','My Favourite Food!',52,'juice',menu,
+  find(menu,'Menu Maker',6),exercise('Party Café',birthday[8],birthday[17],
+    tiles('Pizza, please!','Can|I|have|a|pizza,|please?','pizza','Ask politely'),
+    tiles('Ice cream, please!','Can|I|have|an|ice cream,|please?','ice cream','Ask politely')),
+  readTask('Read the Order',...menu.map((w,i)=>sceneQuiz('Can I have '+['an ice cream','a pizza','some milk','some orange juice','some chocolate','some cake'][i]+', please?',w,[menu[(i+1)%6],menu[(i+2)%6]]))),
+  memory(menu));
+unit(3,'6b','6b','The Secret Menu',54,'cake',['chips','cheese','chair','chocolate','cake','candle'],
+  exercise('Does She Like It?',birthday[20],birthday[21],
+    gap('Does she ___ pizza?','like',['likes','liking'],'pizza'),
+    reply('Does she like cake?','Yes, she does.',['Yes, she is.','No, she doesn’t.'],['happy','cake']),
+    gap('___ she like eggs?','Does',['Do','Is'],'egg')),
+  sounds('Chips or Cake?',['chips','cheese','chair','chocolate'],['cake','candle','cat','kitchen'],'Match the first sound'),
+  readTask('Birthday Post',
+    tiles('For Sam','Happy|birthday,|Sam!','cake','Make a card'),
+    gap('___ Ben','To',['I','My'],'party','To + name','This card is for Ben.'),
+    gap('___ Ann','From',['He','It'],'party','From + name','Ann wrote this card.'),
+    reply('Happy birthday!','Thank you!',['Yes, I do.','Here you are.'],'cake')));
+
+
+// Optional readers follow pp. 66–70. The first example on each side is the sound key.
+const reading=[
+  [[1,'Cat or Name?','cat hat man ant','name cake plane lake'],
+   [9,'Ship or Chick?','ship sheep fish shell','chick cheese chips chin','Match the sh or ch sound'],
+   [10,'Sing or Duck?','sing king ring long','duck clock pack kick','Match the last sound']],
+  [[2,'Milk or White?','milk pink swim six','white kite five bike'],
+   [4,'My or Baby?','my sky fly bye','baby teddy family pretty','Match the last sound'],
+   [8,'Three or This?','three teeth thanks think','this brother mother that','Match the th sound']],
+  [[3,'Pen or She?','pen egg red bed','she we he me'],
+   [5,'Home or Dog?','home nose rose go','dog frog hot got'],
+   [6,'Music or Sun?','music pupil student computer','sun bus cup drum']],
+  [[7,'Tree or Bed?','tree green eat please','bed red ten egg'],
+   [11,'Day or Toy?','day play grey today','toy boy joy enjoy'],
+   [12,'Bear or Ball?','bear where chair pear','ball wall small tall']]
+];
+const storyBanks=[
+  [...hello,pairs([['A','a'],['B','b'],['C','c']],'Big and small letters')],
+  [test('I’m Ben. My sister is Ann.','Ann',['May','Meg'],'Who is my sister?'),
+    sceneQuiz('My name is Ben. I’ve got a red pen. What colour is it?','red',['green','yellow']),
+    test('This is my brother. His name is Tom.','Tom',['Ben','Sam'],'Who is my brother?'),
+    sceneQuiz('This is my sister. She’s got a pencil.','pencil',['book','pen'])],
+  [sceneQuiz('Two mice are in a small house.','house',['garden','kitchen']),
+    test('I’m Pip. I live in the country. Sam lives in town.','Sam',['Pip'],'Who lives in town?'),
+    sceneQuiz('Pip has a garden. Sam has a radio. What has Pip got?','garden',['radio','chair']),
+    test('Sam says, “I want to go home!”','Sam',['Pip'],'Who wants to go home?')],
+  [sceneQuiz('Pip likes cheese. Sam likes eggs. What does Pip like?','cheese',['egg','sandwich']),
+    sceneQuiz('The two mice are in the kitchen.','kitchen',['garden','living room']),
+    test('Pip wants to go home. Sam likes it here.','Pip',['Sam'],'Who wants to go home?'),
+    test('Pip likes the country. Sam likes the town.','Sam',['Pip'],'Who likes the town?')]
+];
+const reviews=[
+  [...hello,...firstLanguage().slice(4,8)],
+  [starter[1],starter[6],starter[8],starter[10],starter[13],starter[15],starter[17]],
+  [homeBank[0],homeBank[2],homeBank[6],homeBank[9],homeBank[11],homeBank[14],homeBank[15]],
+  [birthday[0],birthday[3],birthday[4],birthday[5],birthday[11],birthday[19],birthday[20]]
+];
+const extrasByPage=reading.map((sets,i)=>[
+  ...sets.map(([num,name,l,r,title])=>({...sounds(name,l.split(' '),r.split(' '),title||'Match the vowel sound'),id:'sound-'+num})),
+  task('story',['My First Chat','A Family Story','Two Mice','A Mouse Picnic'][i],()=>storyBanks[i]),
+  task('review','Now I Know!',r=>[...shuffled(reviews[i],r).slice(0,5),
+    ...find([abc,family,rooms,[...menu,...countWords]][i],'Review',2).make(r)])
+]);
+const activityIndex=new Map();
+for(const [i,list] of units.entries()){
+  for(const u of list){
+    u.path=pages[i].id+'/'+u.id;
+    for(const t of u.tasks){
+      t.path=u.path+'/'+t.id;
+      activityIndex.set(t.path,{unit:u,task:t});
+    }
+  }
+  for(const t of extrasByPage[i]){
+    t.path=pages[i].id+'/'+t.id;
+    activityIndex.set(t.path,{unit:null,task:t});
+  }
+}
+function workbookDeck(t,seed){
+  const rand=rng(seed);
+  return prepare(t.make(rand).map(q=>({...q,label:t.name,
+    previewAnswers:t.path.startsWith('warmup/hello/')&&q.type==='choice'
+  })),rand);
+}
+const projects=[
+  [['Pick a letter',abc],['Pick another word',abc]],
+  [['My family',family],['My favourite colour',colours]],
+  [['My room',['bedroom','living room','kitchen']],['My things',furniture]],
+  [['My favourite food',['pizza','ice cream','chocolate','cake']],['My drink',['milk','orange juice']]]
+];
+function projectLines(i,[a,b]){
+  const caption=w=>w==='box'?'X is in box.':w[0].toUpperCase()+' for '+w+'.';
+  return [[caption(a),caption(b)],['This is my '+a+'.','My favourite colour is '+b+'.'],
+    ['This is my '+a+'.','I’ve got a '+b+'.'],
+    ['My favourite food is '+a+'.','I like '+b+'.']][i];
+}
+
+
+// Mini readers cover the review and reading pages without an extra compulsory level.
+const miniReaders=[
+  [['Listen for ch and sh','chick, chips, chocolate','shell, she'],
+   ['Two sounds of th','thumb, thank you','this, that, the'],
+   ['Two ways to write the same sound','phone, photo','family, food']],
+  [['School day','Hi! I’m Ruby.','This is my brother, Tom.','He’s got a yellow pencil.','I’ve got a blue pen.']],
+  [['Come and play!','Come to my house!','We’ve got a tree house.','It’s in the garden.'],
+   ['Listen and compare','bed, red, pen','green, tree, three']],
+  [['In the garden','We’ve got apples in our garden.','I like apples. Do you?'],
+   ['At the table','In Russia, some families make blini.','I like blini with honey.'],
+   ['Listen and compare','chocolate, chick, chips','cake, candle, kitchen']]
+];

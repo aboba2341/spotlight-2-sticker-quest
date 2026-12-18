@@ -1,0 +1,112 @@
+// Run with Node, Playwright and Chrome. No persistent user profile is opened.
+const {chromium}=require('playwright');
+const {pathToFileURL}=require('node:url');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const target=process.argv[2]||path.join(__dirname,'..','index.html');
+const url=target.startsWith('http')?target:pathToFileURL(path.resolve(target)).href;
+
+async function scenario(browser,width,height){
+  const p=await browser.newPage({viewport:{width,height},hasTouch:width<1000,reducedMotion:'reduce'});
+  const errors=[];
+  p.setDefaultTimeout(5000);
+  p.on('pageerror',e=>errors.push(String(e)));
+  p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url.slice(0,120));});
+  if(target.endsWith('.html')&&!target.endsWith('index.html'))await p.context().setOffline(true);
+  await p.goto(url,{timeout:45000});
+  const tap=sel=>width<1000?p.tap(sel):p.click(sel);
+  const nav=dest=>tap('[data-path="'+dest+'"]');
+  await p.waitForSelector('.cover');
+  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/home'+width+'.png',fullPage:true});
+  await nav('1');await nav('1/1a/book');await tap('[data-word=chair]');
+  await p.waitForFunction(()=>player?.readyState>=2);
+  await tap('.back');await nav('1/1a/listen');await tap('[data-act=hear]');
+  await p.waitForFunction(()=>player?.readyState>=2);
+  await tap('[data-act=hear]');await tap('[data-act=sound]');
+  assert(await p.evaluate(()=>state.muted&&!player));
+  await tap('[data-act=hint]');
+  await tap('.option.glow');await tap('[data-act=next]');
+  await p.reload();await p.waitForSelector('.task');
+  assert.equal(await p.evaluate(()=>round.step),1);
+  await tap('.brand');await nav('1/1a/listen');await tap('.back');await nav('1/1b');await nav('1/1b/memory');await tap('[data-act=hide]');await tap('[data-act=peek]');await tap('.brand');await nav('starter');await nav('starter/family-a');await nav('starter/family-a/pairs');
+  await tap('[data-side=a][data-j="0"]');await tap('[data-side=b][data-j="1"]');
+  assert.equal(await p.innerText('#notice'),'Try again!');
+  await tap('[data-side=b][data-j="0"]');await tap('[data-side=a][data-j="0"]');
+  await p.reload();await p.waitForSelector('.pair.correct');
+  const results=await p.evaluate(async()=>{
+    const check=(val,msg)=>{if(!val)throw Error(location.hash+' '+msg)};
+    const click=sel=>{const el=document.querySelector(sel);check(el&&!el.disabled,sel);el.click()};
+    const action=a=>click('[data-act="'+a+'"]');
+    const over=[];
+    const widthCheck=()=>{if(document.documentElement.scrollWidth>innerWidth+1)over.push(location.hash+' '+document.documentElement.scrollWidth)};
+    function open(hash){history.replaceState(null,'','#'+hash);render();widthCheck()}
+    let count=0;
+    for(const [i,page] of pages.entries()){
+      for(const path of ['',page.id,page.id+'/book',page.id+'/portfolio',page.id+'/stickers',page.id+'/reading','album'])open(path);
+      for(const u of units[i]){open(u.path);open(u.path+'/book');await Promise.all([...stage.querySelectorAll('img')].map(img=>img.decode()))}
+      open(page.id+'/portfolio');
+      click('[data-act=project][data-pos="0"]');click('[data-act=project][data-pos="1"]');
+      render();check(stage.querySelectorAll('.project .line').length===2,'portfolio');
+    }
+    open('links');
+    const links=[...stage.querySelectorAll('a')].map(a=>a.hash.slice(1));
+    for(const url of activityIndex.keys())check(links.includes(url),'missing link '+url);
+    const all=[...activityIndex.keys(),...pages.flatMap(p=>modes.map(m=>p.id+'/'+m))];
+    for(const url of all){
+      open(url);
+      let steps=0;
+      while(question&&steps++<45){
+        widthCheck();count++;
+        const q=question;
+        if(q.cards){action('hide');action('peek');action('hide');}
+        action('hint');
+        if(q.type==='pairs'){
+          for(const j of q.order){
+            if(solved.includes(j))continue;
+            click('[data-side=a][data-j="'+j+'"]');click('[data-side=b][data-j="'+j+'"]');
+          }
+        }else if(q.type==='tiles'){
+          click('.option');render();check(chosen.length===1,'lost tile');click('.placed');
+          q.bank.forEach((v,j)=>click('.option[data-j="'+j+'"]'));action('check');
+          check(!won,'accepted shuffle');
+          for(const w of q.answer.slice(chosen.length)){
+            const j=q.bank.findIndex((v,k)=>w===v&&!chosen.includes(k));
+            click('.option[data-j="'+j+'"]');
+          }
+          widthCheck();action('check');
+        }else{
+          click('.option[data-j="'+q.bank.findIndex(w=>w!==q.answer)+'"]');
+          check(!won,'wrong answer');click('.option[data-j="'+q.bank.indexOf(q.answer)+'"]');
+        }
+        check(won,'win');widthCheck();action('next');
+      }
+      check(!!stage.querySelector('.prize'),'no prize');widthCheck();
+    }
+    check(total()===23&&pages.every((_,i)=>goldEarned(i)),'collection');
+    for(const [i,page] of pages.entries()){
+      open(albumPath(i));check(stage.querySelectorAll('.got').length===units[i].length,'stickers');
+      open(page.id);
+    }
+    open('album');check(stage.querySelectorAll('.earned').length===8,'original prizes');
+    open('1/1a/listen');action('replay');check(round.step===0&&total()===23,'replay');
+    open('1/stickers');
+    return [count,[...new Set(over)]];
+  });
+  if(process.env.SHOTS)for(const [i,id] of ['1/stickers','starter/stickers','warmup/stickers','2/stickers','1/1a','2/4a','warmup/f','album'].entries()){
+    await p.evaluate(id=>{history.replaceState(null,'','#'+id);render()},id);
+    await p.screenshot({path:process.env.SHOTS+'/album'+width+'-'+i+'.png',fullPage:true});
+  }
+  await tap('[data-act=guide]');await tap('#reset');await tap('#no');await tap('#reset');await tap('#yes');
+  await p.waitForSelector('.cover');assert.equal(await p.evaluate(()=>total()),0);
+  console.log(width,results,'errors',errors.slice(0,3));
+  assert.deepEqual(errors,[]);assert.deepEqual(results[1],[]);
+  await p.close();
+}
+(async()=>{
+  const browser=await chromium.launch(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{channel:'chrome'});
+  try{
+    for(const [w,h] of [[320,680],[390,844],[768,1024],[1366,920]]){
+      if(!process.env.WIDTH||+process.env.WIDTH===w)await scenario(browser,w,h);
+    }
+  }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});
