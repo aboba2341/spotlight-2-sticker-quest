@@ -34,6 +34,7 @@ for(const lesson of units[0].filter(u=>u.letterRange)){
     old.lettersVersion=1;
   }
 }
+migratePhonics();
 let unitNow,taskNow;
 let n=-1,deck=[],round,question,won=false,chosen=[],solved=[],selection=null;
 const route=hash=>{if(location.hash.slice(1)===hash)render();else location.hash=hash;};
@@ -64,7 +65,7 @@ function stopSound(){
   if(player){player.pause();player=null;}
   if('speechSynthesis' in window)window.speechSynthesis.cancel();
 }
-function speak(text,manual=false,after,source,speaker=source?.dataset.speaker) {
+function speak(text,manual=false,after,source,speaker=source?.dataset.speaker,clipOverride) {
   stopSound();
   if(!text)return;
   if(state.muted){
@@ -99,7 +100,7 @@ function speak(text,manual=false,after,source,speaker=source?.dataset.speaker) {
   }
   const word=text.toLowerCase();
   const hi=unitNow?.path==='warmup/hello'?hiClip(text,speaker):null;
-  const clip=hi||letterClip(word)||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
+  const clip=clipOverride||hi||letterClip(word)||phonicsClip(word)||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
     recordings[text]?'assets/voice/'+recordings[text]+'.mp3':null);
   if(clip){
     player=new Audio(asset(clip));
@@ -139,6 +140,7 @@ function showMemory(hidden){
   (hidden?stage.querySelector('.option'):$('memory').querySelector('button')).focus({preventScroll:true});
 }
 function activity() {
+  if(question.soundGame)return soundPage(question);
   if(question.letterLesson)return letterPage(question);
   const q=question;
   const testing=examPart&&!practising;
@@ -232,7 +234,8 @@ function note(text,kind=''){
 function win(){
   if(won)return;
   won=true;
-  if(question.letterLesson)finishLetter(question);
+  if(question.soundGame)finishSound(question);
+  else if(question.letterLesson)finishLetter(question);
   else if(question.cards)$('memory').innerHTML='<div class="memory">'+pictureArt(question.cards)+'</div>';
   delete round.tiles;
   delete round.solved;
@@ -250,7 +253,7 @@ function win(){
   stage.querySelectorAll('.option,.pair,.placed').forEach(el=>el.disabled=true);
   const answer=question.spoken;
   if(question.exchange)finishExchange();
-  else if(!question.letterLesson)note(answer?'✓ '+answer:'✓ Great work!','right');
+  else if(!question.letterLesson&&!question.soundGame)note(answer?'✓ '+answer:'✓ Great work!','right');
   $('controls').innerHTML=btn('next',(last?'Finish':'Next')+icon('go'),'primary pulse');
   if(!question.exchange){if(answer)speak(answer);else chime();}
   $('controls').firstElementChild.focus({preventScroll:true});
@@ -310,6 +313,7 @@ function check(){
   }
 }
 function hint(){
+  if(question.soundGame)return soundHint(question);
   if(question.letterLesson)return letterHint(question);
   if(question.exchange)return friendHint();
   const q=question;
@@ -338,7 +342,7 @@ function openGuide(){
 }
 $('reset').onclick=()=>{$('confirm').hidden=false;$('reset').hidden=true;};
 $('no').onclick=()=>{$('confirm').hidden=true;$('reset').hidden=false;};
-$('yes').onclick=()=>{state={muted:state.muted};save();guide.close();route('');};
+$('yes').onclick=()=>{state={muted:state.muted,phonicsVersion:1};save();guide.close();route('');};
 document.addEventListener('click',e=>{
   const el=e.target.closest('button[data-act]');
   if(!el||el.disabled)return;
@@ -351,12 +355,16 @@ document.addEventListener('click',e=>{
       if(state.muted&&question?.exchange==='reply'&&!won)showPrompt();
       if(state.muted&&question?.listen&&!question.exactWord&&!won)note(question.clue,'tip');
       if(question?.hinted&&!won)updateHintButton();
+      if(question?.soundGame&&!won)updateSoundText();
       if(!state.muted)chime();
       topbar.querySelector('[data-act=sound]').focus({preventScroll:true});break;
     case 'copy':
       navigator.clipboard?.writeText(location.href).then(()=>el.textContent='Link copied!',()=>el.textContent='Copy the address above');
       if(!navigator.clipboard)el.textContent='Copy the address above';
       break;
+    case 'startSounds':round.introduced=true;save();render();break;
+    case 'hearSound':playPhonics([question.spoken],el);break;
+    case 'example':playExample(word,el);break;
     case 'hide':if(question.letterLesson)hideLetterCard(question);else showMemory(true);break;
     case 'peek':showMemory(false);break;
     case 'reveal':el.replaceWith(question.clue);break;

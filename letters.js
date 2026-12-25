@@ -6,14 +6,14 @@ function letterClip(word){
 function letterPage(q){
   const listen=btn('hear',icon('sound')+'Listen',q.listen?'primary':'flat');
   const picture=q.visual?'<div class="target">'+pictureArt(q.visual)+'</div>':'';
-  const gap=q.spell?'<div class="gapWord">'+q.spoken.slice(0,q.gap)+'<span id="gap">?</span>'+q.spoken.slice(q.gap+1)+'</div>':'';
+  const gap=q.spell?'<div class="gapWord">'+q.spoken.slice(0,q.gap)+'<span id="gap">?</span>'+q.spoken.slice(q.gap+q.answer.length)+'</div>':'';
   const cards=q.cards?'<div class="recallBoard count'+q.cards.length+'">'+q.cards.map(w=>
     btn('line',pictureArt(w)+icon('sound'),'listenCard','data-word="'+w+'"')).join('')+'</div>'+
     btn('hide','I’m ready!'+icon('go'),'primary'):'';
   const options=q.bank.map((v,i)=>btn('pick',q.listen?pictureArt(v):v,'option','data-j="'+i+'"')).join('');
   const hidden=q.cards?' hidden':'';
-  return '<div class="row">'+back(unitNow.path,unitNow.letterRange)+'<strong class="counter">'+(round.step+1)+' / '+deck.length+'</strong></div>'+
-    '<section class="paper task letters lesson-'+taskNow.id+(unitNow.words.length>8?' wideWords':'')+'"><div class="meter"><div id="fill" style="width:'+100*round.step/deck.length+'%"></div></div>'+
+  return '<div class="row">'+back(unitNow.path,unitNow.letterRange||unitNow.name)+'<strong class="counter">'+(round.step+1)+' / '+deck.length+'</strong></div>'+
+    '<section class="paper task letters lesson-'+taskNow.id+(q.blend?' blend':'')+(unitNow.words.length>8?' wideWords':'')+'"><div class="meter"><div id="fill" style="width:'+100*round.step/deck.length+'%"></div></div>'+
     '<h1>'+q.title+'</h1>'+cards+picture+gap+((q.listen||q.spell)?listen:'')+
     '<div class="bank count'+q.bank.length+'"'+hidden+'>'+options+'</div>'+
     '<div role="status" id="notice">'+(state.muted&&q.listen?q.spoken:'')+'</div>'+
@@ -41,7 +41,7 @@ function letterHint(q){
     letterTimer=setTimeout(()=>{lost.textContent='?';},2000);
   }else if(q.spell){
     note('','tip');
-    $('notice').innerHTML=w.slice(0,q.gap)+'<mark>'+q.answer+'</mark>'+w.slice(q.gap+1);
+    $('notice').innerHTML=w.slice(0,q.gap)+'<mark>'+q.answer+'</mark>'+w.slice(q.gap+q.answer.length);
     speak(w);
   }else if(q.listen){
     note(w,'tip');
@@ -78,5 +78,5 @@ function finishLetter(q){
   panel.classList.add('finished');
   panel.querySelector('[data-act=hear]')?.remove();
   note('','right');
-  $('notice').innerHTML=btn('hear',icon('check')+q.spoken+icon('sound'),'repeatWord');
+  $('notice').innerHTML=btn('hear',icon('check')+(q.blend?highlightBlend(q):q.spoken)+icon('sound'),'repeatWord');
 }

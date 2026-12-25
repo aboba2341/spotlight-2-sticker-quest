@@ -1,5 +1,5 @@
 'use strict';
-const complete=u=>u.tasks.every(t=>state[t.path]?.sticker);
+const complete=u=>(u.path==='warmup/e'&&state.earnedDolphin===true)||u.tasks.every(t=>state[t.path]?.sticker);
 const stamps=u=>u.tasks.filter(t=>state[t.path]?.sticker).length;
 const prizeName=u=>['grandpa','grandma','brother','sister'].includes(u.prize)?'a '+u.prize+' sticker':
   u.prize==='balloons'?'balloons':u.prize==='juice'?'some juice':(u.prize==='apple'?'an ':'a ')+u.prize;

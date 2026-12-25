@@ -147,6 +147,41 @@ async function checkLetters(p,tab){
   console.log(tab,'clips, hints, recall, resume and replays OK');
 }
 
+async function checkPhonics(p){
+  const tap=act=>p.tap('[data-act='+act+']');
+  const audioIs=w=>p.waitForFunction(w=>player?.readyState>=2&&player.src===new URL(asset('assets/phonics/'+w+'.mp3'),location.href).href,w,{timeout:15000});
+  for(const path of ['d/sounds','e/baskets','e/sounds']){
+    await p.goto(url+'#warmup/'+path);
+    await p.waitForSelector('.intro .sample');
+    const voice=path==='e/sounds';
+    if(voice){await tap('line');await audioIs('touch');}
+    for(const sample of await p.locator('.sample').all()){
+      const word=await sample.getAttribute('data-word');
+      await sample.tap();await audioIs('start-'+word);await audioIs(word);
+      if(word==='this')await audioIs('buzz');
+    }
+    await tap('startSounds');
+    const word=await p.evaluate(()=>question.spoken);
+    await tap('hearSound');await audioIs(word);
+    assert.equal(await p.locator('#soundText:visible').count(),0);
+    await tap('hint');
+    if(voice){
+      await audioIs(word);await audioIs('three');await audioIs(word);await audioIs('this');
+      await tap('hint');await tap('sound');assert(await p.evaluate(()=>!player));
+      await tap('sound');
+    }else{
+      assert.equal(await p.locator('#examples .sample:visible').count(),2);
+      assert(await p.isVisible('.sortingTarget'));
+    }
+    await p.reload();await p.waitForSelector('.soundChoice');
+    assert.equal(await p.evaluate(()=>question.spoken),word);
+    await p.tap('.option[data-j="'+await p.evaluate(()=>question.bank.indexOf(question.answer))+'"]');
+    assert.equal(await p.textContent('.repeatWord'),word);
+    if(!voice)await p.waitForSelector('.caught');
+  }
+  console.log('Phonics: models, listening, hints, cancellation and resume OK');
+}
+
 async function scenario(browser,width,height){
   const p=await browser.newPage({viewport:{width,height},hasTouch:width<1000,reducedMotion:'reduce'});
   const errors=[];
@@ -219,6 +254,7 @@ async function scenario(browser,width,height){
           check(stage.querySelector('.gapWord').textContent==='bo?','box gap');
           action('hint');check(stage.querySelector('#notice mark').textContent==='x','box hint');
         }
+        if(q.soundGame&&stage.querySelector('[data-act=startSounds]'))action('startSounds');
         if(q.cards){action('hide');if(!q.letterLesson){action('peek');action('hide');}}
         action('hint');
         if(q.type==='pairs'){
@@ -304,7 +340,7 @@ async function scenario(browser,width,height){
   }
   await tap('[data-act=guide]');await tap('#reset');await tap('#no');await tap('#reset');await tap('#yes');
   await p.waitForSelector('.cover');assert.equal(await p.evaluate(()=>total()),0);
-  if(width===390){await checkHi(p);for(const tab of ['a','b','c'])await checkLetters(p,tab);}
+  if(width===390){await checkHi(p);for(const tab of ['a','b','c'])await checkLetters(p,tab);await checkPhonics(p);}
   console.log(width,results,'errors',errors.slice(0,3));
   assert.deepEqual(errors,[]);assert.deepEqual(results[1],[]);
   await p.close();

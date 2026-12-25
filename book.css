@@ -222,3 +222,43 @@
   .letters.wideWords.lesson-memory .recallBoard.count6{max-width:38vh}
   .letters.wideWords.lesson-memory .option{min-height:45px;padding-block:6px}
 }
+
+/* Paired sounds and the two pronunciations of th. */
+.blend #gap{width:1.9em}
+.blend.lesson-spell .bank.count2,.phonics .bank,.modelRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:410px;margin:16px auto 0;gap:clamp(12px,3vw,24px)}
+.blend.lesson-spell .bank.count2{max-width:245px}
+.blend .gapWord{font-size:clamp(28px,7vw,48px)}
+.phonics .soundChoice,.modelRow .sample{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:8px 5px;border-radius:20px;gap:3px;background:white;border:2px solid #decfb9;box-shadow:0 4px #e9ddca;font-size:clamp(19px,3vw,24px)}
+.phonics .soundChoice.correct{border-color:var(--green);background:#dcf6ec}
+.phonics b{font-size:1.24em;color:#10695b}
+.phonics button:nth-child(2) b{color:#a1384b}
+.phonics .sample>span:last-child,.touchLine{display:flex;gap:7px;justify-content:center;align-items:center}
+.touchLine{margin:auto;color:var(--green);font-size:clamp(16px,3vw,20px);min-height:44px}
+.soundArt{display:block;width:100%;background:white url(assets/phonics/sounds.webp) no-repeat;background-size:200% auto;aspect-ratio:1;border-radius:14px}
+.soundArt.second{background-position-x:right}
+.soundArt.basket{aspect-ratio:1.33;background-position-y:90%}
+.modelRow .art,.soundArt{max-width:min(18vh,150px)}
+.sortingTarget{margin:15px auto 0}
+.sortingTarget .art{width:clamp(72px,13vh,125px);position:relative;z-index:3}
+.sorting .soundChoice b{font-size:32px}
+#examples .modelRow{margin-top:14px}
+#examples .sample{flex-direction:row;gap:4px;box-shadow:none;padding:6px 0;border:1px solid var(--line);font-size:17px}
+#examples .sample b{display:none}
+#examples .art{width:clamp(32px,9vw,50px)}
+#examples .art .number{font-size:26px;line-height:1}
+#examples .sample{min-height:48px}
+#examples .sample svg{width:18px}
+.phonics.intro #notice:empty{display:none}
+.phonics.intro>.primary{margin-top:25px}
+.phonics .caught{position:absolute;bottom:22%;width:42%;animation:land .55s step-end}
+.caught .art{border-radius:50%}
+@keyframes land{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.phonics .caught{animation:none}}
+@media(max-height:740px){
+  .phonics .soundArt{max-width:105px}
+  .phonics .sortingTarget{margin-top:8px}
+  .phonics .bank{margin-top:9px}
+  .phonics .soundChoice{padding-block:4px}
+  .phonics .sortingTarget .art{width:69px}
+  .blend.lesson-spell .bank.count4{grid-template-columns:repeat(4,1fr)}
+}

@@ -116,6 +116,30 @@ for(const [id,letters] of [['a','abcdefgh'],['b','ijklmnopq'],['c','rstuvwxyz']]
     }
   }
 }
+const phonicsWords=new Set(['touch','buzz','start-ship','start-chick','start-three','start-phone','start-this']);
+for(const u of units[0].filter(u=>u.phonics)){
+  u.words.forEach(w=>phonicsWords.add(w));
+  for(const t of u.tasks)for(let i=0;i<200;i++)for(const sticker of [true,false]){
+    const deck=workbookDeck(t,i*998917,{sticker});
+    const voice=deck[0].soundGame==='voice';
+    assert.equal(deck.length,voice?4:6);
+    assert.equal(new Set(deck.map(q=>q.spoken)).size,deck.length);
+    if(voice)assert.equal(deck.filter(q=>q.answer==='quiet').length,2);
+    for(const q of deck){
+      phonicsWords.add(q.spoken);
+      assert(q.spoken.includes(q.blend));
+      if(voice)assert.equal(q.answer,['thin','thanks','thumb'].includes(q.spoken)?'quiet':'buzzy');
+      else assert(u.words.includes(q.spoken));
+      if(q.spell){
+        assert.equal(q.spoken.slice(q.gap,q.gap+2),q.answer);
+        assert.equal(q.bank.length,sticker&&u.id==='e'?4:2);
+        assert(q.bank.every(code=>(u.id==='d'?['sh','ch']:sticker?['sh','ch','th','ph']:['th','ph']).includes(code)));
+      }
+      if(q.soundGame)assert.deepEqual(q.bank,q.options);
+    }
+  }
+}
+assert.deepEqual([...phonicsWords].map(w=>w+'.mp3').sort(),fs.readdirSync(path.join(root,'assets/phonics')).filter(f=>f.endsWith('.mp3')).sort());
 let steps=0;
 for(const [url,{task}] of activityIndex){
   assert.equal(url,task.path);

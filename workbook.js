@@ -55,12 +55,6 @@ function hearWord(word,other){
 function sceneQuiz(clue,answer,options){
   return {type:'picture',title:'Read and find',clue,answer,spoken:answer,options:[answer,...options]};
 }
-function blends(list){
-  return practice('spell','Two Letters',list.map(([w,sound])=>({
-    type:'choice',title:'Find the missing letters',clue:w.replace(sound,'__'),visual:w,
-    options:['ch','sh','th','ph'],answer:sound,spoken:w,spell:true
-  })),6);
-}
 // Each side is represented by a spoken word. No IPA or microphone required.
 function sounds(name,left,right,title='Match the sound'){
   return task('sounds',name,r=>shuffled([left,right].flatMap((side,i)=>side.slice(1).map(w=>({
@@ -141,12 +135,34 @@ for(const [id,title,start,end,page,prize] of [
 }
 const shch=['sheep','fish','ship','chick','cheese','shell'];
 const thph=['thumb','three','photo','dolphin','elephant','phone'];
-unit(0,'d','d','Sh and Ch',12,'chick',shch,
-  find(shch),sounds('Sound Baskets',['ship','shell','sheep','fish'],['chick','cheese','chocolate','chips']),
-  blends(shch.map(w=>[w,w.includes('sh')?'sh':'ch'])));
-unit(0,'e','e','Th and Ph',14,'dolphin',[...thph,'the','this'],
-  find(thph),sounds('Two Sounds of Th',['three','thumb','thanks','thin'],['this','the','that','they'],'Match the first sound'),
-  blends(thph.map(w=>[w,w.includes('ph')?'ph':'th'])));
+const thGroups=[['thumb','thin','thanks'],['that','they','the']];
+const soundKeys={sh:'ship',ch:'chick',th:'three',ph:'phone',quiet:'three',buzzy:'this'};
+function phonicsTask(id,name,words,codes){
+  return task(id,name,(rand,progress)=>{
+    const spelling=id==='spell',listen=id==='listen';
+    return shuffled(words,rand).map(w=>{
+      const blend=codes.find(c=>w.includes(c));
+      const base={spoken:w,blend};
+      if(listen)return {...picture(w,words,rand),...base,letterLesson:true,listen:true,title:'Listen and choose'};
+      if(spelling)return {...base,letterLesson:true,spell:true,type:'choice',title:'Find the letters',
+        visual:w,gap:w.indexOf(blend),answer:blend,options:progress?.sticker&&codes.includes('ph')?['sh','ch','th','ph']:codes};
+      return {...base,soundGame:'basket',type:'choice',title:'Pick a basket',answer:blend,options:codes};
+    });
+  });
+}
+for(const [id,title,page,prize,words,codes] of [
+  ['d','Sh and Ch',12,'chick',shch,['sh','ch']],
+  ['e','Th and Ph',14,'dolphin',thph,['th','ph']]
+]){
+  const twoTh=task('sounds','Two Sounds of Th',rand=>shuffled(thGroups.flatMap((group,i)=>
+    shuffled(group,rand).slice(0,2).map(w=>({type:'choice',title:'Match the first sound',soundGame:'voice',
+      spoken:w,blend:'th',answer:i?'buzzy':'quiet',options:['quiet','buzzy']}))),rand));
+  unit(0,id,id,title,page,prize,id==='e'?[...words,'the','this']:words,
+    phonicsTask('listen','Listen & Find',words,codes),
+    phonicsTask(id==='d'?'sounds':'baskets','Sound Baskets',words,codes),
+    ...(id==='e'?[twoTh]:[]),phonicsTask('spell','Missing Letters',words,codes));
+  units[0].at(-1).phonics=true;
+}
 unit(0,'f','f','Big and Small!',16,'pencil',alphabet,
   ...[0,9,18].map((start,i)=>task('set'+(i+1),['A–I','J–R','S–Z'][i]+' Partners',r=>{
     const list=shuffled(alphabet.slice(start,start+9),r);
@@ -317,6 +333,8 @@ for(const [i,list] of units.entries()){
 function workbookDeck(t,seed,progress){
   const rand=rng(seed);
   const items=prepare(t.make(rand,progress).map(q=>({...q,label:t.name})),rand);
+  // Keep the examples and baskets in the same order on every screen.
+  for(const q of items)if(q.soundGame)q.bank=q.options;
   // Keep the two question buttons in place while the friend card fills in.
   if(items[0]?.exchange==='chat')items[2].bank=items[1].bank;
   return items;
