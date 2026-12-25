@@ -166,3 +166,45 @@
 .previous{margin-top:18px;font-size:16px;color:#864130}
 .previous s,.previous s>span{display:inline-flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap}
 .previous .art{width:38px}
+
+/* A–H. One instruction, a single target and equally sized answers. */
+.letters{max-width:810px;margin:auto;text-align:center;padding:clamp(20px,4vh,38px) 12px 22px}
+.letters h1{margin:6px auto 18px;font-size:clamp(25px,5vw,40px)}
+.letters>.primary,.letters>.flat{margin:12px auto 0}
+.letters .bank,.recallBoard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,2vw,16px);max-width:470px;margin:22px auto 0}
+.letters .count4{grid-template-columns:repeat(2,minmax(0,1fr));max-width:320px}
+.letters .option{min-width:0;padding:8px 2px;font-size:clamp(22px,5vw,32px);overflow-wrap:normal}
+.letters .art{width:100%}
+.letters .target .art{width:min(44vw,23vh,195px);border:2px solid var(--line);padding:4px;box-shadow:0 4px #efe5d4}
+.letters.lesson-listen .bank{max-width:590px}
+.letters.lesson-listen .count4{max-width:min(100%,43vh,400px)}
+.letters.lesson-listen .option,.listenCard{display:grid;place-items:center;background:white;padding:4px;border:2px solid var(--line);border-radius:16px;box-shadow:0 4px #ede3d4}
+.letters.lesson-listen .correct{border-color:var(--green);box-shadow:0 4px var(--green)}
+.letters .bank .option:disabled:not(.correct){opacity:.45}
+.letters #notice{font-size:24px;min-height:36px;margin:14px auto 6px}
+.letters mark,.letters .found{color:#075d50;background:#b7efdf;border-radius:6px}
+.letters .repeatWord{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding-inline:14px;border-radius:22px;background:var(--accent-bg)}
+.letters .repeatWord svg:last-child{width:20px}
+.gapWord{display:flex;align-items:center;justify-content:center;font-size:clamp(36px,7vw,52px);line-height:1.2;letter-spacing:.04em;margin:10px auto}
+#gap,#lost{display:grid;place-items:center;border:3px dashed var(--green);border-radius:14px;color:var(--green);background:var(--accent-bg)}
+#gap{width:1.18em;height:1.28em;margin-right:4px;position:relative;z-index:1}
+#gap.found,#lost.found{border-style:solid}
+.letters.lesson-spell .bank{max-width:300px}
+.letters.lesson-spell .option{font-size:32px}
+.letters .recallBoard{max-width:min(100%,59vh,485px);margin-top:6px}
+.letters .recallBoard.count4{max-width:min(100%,39vh,320px)}
+.listenCard{position:relative}
+.listenCard svg{position:absolute;bottom:3px;right:3px;width:24px;height:24px;background:#fff;border-radius:50%;padding:3px;color:var(--green)}
+.listenCard.speaking{border-color:var(--green)}
+#lost{font-size:36px;overflow:hidden;aspect-ratio:1}
+@media(max-height:805px){
+  .letters h1{margin:4px auto 10px;font-size:26px}
+  .letters .bank{margin-top:14px}
+  .letters .target .art{width:18vh}
+  .letters #notice{margin:8px auto 3px;min-height:30px;font-size:21px}
+  .letters.lesson-spell .option{padding:4px}
+  .letters .recallBoard.count4{max-width:32vh}
+  .letters .recallBoard{max-width:min(100%,49vh)}
+  .letters.lesson-listen .count4{max-width:min(100%,37vh)}
+}
+.letters.lesson-listen.finished .bank{grid-template-columns:min(44vw,190px);justify-content:center}

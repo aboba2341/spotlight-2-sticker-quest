@@ -25,6 +25,12 @@ const key=(n,m)=>pages[n].id+'/'+m;
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(state));}catch{}};
 let state={};
 try {const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&typeof saved==='object'&&!Array.isArray(saved))state=saved;}catch{}
+// Earlier completed A–H rounds ended at five. Preserve their prize screen.
+for(const t of units[0].find(u=>u.id==='a').tasks){
+  const old=state[t.path];
+  if(old?.sticker&&!old.lettersVersion&&old.step===5)old.step=8;
+  if(old)old.lettersVersion=1;
+}
 let unitNow,taskNow;
 let n=-1,deck=[],round,question,won=false,chosen=[],solved=[],selection=null;
 const route=hash=>{if(location.hash.slice(1)===hash)render();else location.hash=hash;};
@@ -90,7 +96,7 @@ function speak(text,manual=false,after,source,speaker=source?.dataset.speaker) {
   }
   const word=text.toLowerCase();
   const hi=unitNow?.path==='warmup/hello'?hiClip(text,speaker):null;
-  const clip=hi||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
+  const clip=hi||letterClip(word)||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
     recordings[text]?'assets/voice/'+recordings[text]+'.mp3':null);
   if(clip){
     player=new Audio(asset(clip));
@@ -130,6 +136,7 @@ function showMemory(hidden){
   (hidden?stage.querySelector('.option'):$('memory').querySelector('button')).focus({preventScroll:true});
 }
 function activity() {
+  if(question.lessonA)return letterPage(question);
   const q=question;
   const testing=examPart&&!practising;
   let board='';
@@ -162,6 +169,7 @@ function activity() {
     (location.protocol.startsWith('http')?'<div class="share">'+btn('copy','Copy link','flat')+'</div>':'');
 }
 function render(){
+  clearTimeout(letterTimer);
   stopSound();
   const path=location.hash.slice(1);
   const [id,kind,part]=path.split('/');
@@ -190,6 +198,7 @@ function render(){
     const k=taskNow.path;
     if(!state[k]||typeof state[k].seed!=='number')state[k]={step:0,seed:Date.now()>>>0};
     round=state[k];
+    if(unitNow?.path==='warmup/a')round.lettersVersion=1;
     deck=workbookDeck(taskNow,round.seed,round);
     if(!Number.isInteger(round.step)||round.step<0||round.step>deck.length)round.step=0;
     question=deck[round.step];
@@ -220,7 +229,8 @@ function note(text,kind=''){
 function win(){
   if(won)return;
   won=true;
-  if(question.cards)$('memory').innerHTML='<div class="memory">'+pictureArt(question.cards)+'</div>';
+  if(question.lessonA)finishLetter(question);
+  else if(question.cards)$('memory').innerHTML='<div class="memory">'+pictureArt(question.cards)+'</div>';
   delete round.tiles;
   delete round.solved;
   round.step++;
@@ -237,7 +247,7 @@ function win(){
   stage.querySelectorAll('.option,.pair,.placed').forEach(el=>el.disabled=true);
   const answer=question.spoken;
   if(question.exchange)finishExchange();
-  else note(answer?'✓ '+answer:'✓ Great work!','right');
+  else if(!question.lessonA)note(answer?'✓ '+answer:'✓ Great work!','right');
   $('controls').innerHTML=btn('next',(last?'Finish':'Next')+icon('go'),'primary pulse');
   if(!question.exchange){if(answer)speak(answer);else chime();}
   $('controls').firstElementChild.focus({preventScroll:true});
@@ -297,6 +307,7 @@ function check(){
   }
 }
 function hint(){
+  if(question.lessonA)return letterHint(question);
   if(question.exchange)return friendHint();
   const q=question;
   if(q.type==='tiles'){
@@ -343,7 +354,7 @@ document.addEventListener('click',e=>{
       navigator.clipboard?.writeText(location.href).then(()=>el.textContent='Link copied!',()=>el.textContent='Copy the address above');
       if(!navigator.clipboard)el.textContent='Copy the address above';
       break;
-    case 'hide':showMemory(true);break;
+    case 'hide':if(question.lessonA)hideLetterCard(question);else showMemory(true);break;
     case 'peek':showMemory(false);break;
     case 'reveal':el.replaceWith(question.clue);break;
     case 'links':guide.close();route('links');break;
@@ -351,7 +362,7 @@ document.addEventListener('click',e=>{
     case 'read':stage.querySelectorAll('.reading').forEach(x=>x.classList.remove('reading'));el.classList.add('reading');speak(word,true);break;
     case 'listenFriend':listenFriend(el);break;
     case 'line':speak(word,true,null,el);break;
-    case 'hear':speak(won?question.spoken:question.clue&&!question.spell?question.clue:question.spoken,true);break;
+    case 'hear':if(question.lessonA){speak(question.spoken,true,null,el);break;}speak(won?question.spoken:question.clue&&!question.spell?question.clue:question.spoken,true);break;
     case 'pick':pick(el,+j);break;
     case 'pair':pair(el,+j);break;
     case 'undo':if(!won){chosen.splice(+pos,1);note('');updateTiles();}break;
