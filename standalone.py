@@ -32,12 +32,12 @@ def inline_css(match):
 
 assets = [f for f in (root/'assets').rglob('*') if f.is_file() and not f.name.startswith('.')]
 media = {f.relative_to(root).as_posix(): data_url(f) for f in assets
-         if f.parent.name in {'cards','words','voice'} or f.suffix=='.svg'}
+         if f.parent.name in {'painted','words','voice'} or f.suffix=='.svg'}
 source = content('index.html')
 styles = r'<link rel="stylesheet" href="([\w.-]+\.css)(?:\?[^"]*)?">'
 scripts = r'<script defer src="([\w.-]+\.js)(?:\?[^"]*)?"></script>'
 files = re.findall(scripts,source)
-result = re.sub(styles,inline_css,source.replace('assets/star.svg',media['assets/star.svg']))
+result = re.sub(styles,inline_css,source.replace('assets/painted/star.webp',media['assets/painted/star.webp']))
 result = re.sub(scripts,'',result)
 credits = '<div hidden><pre>'+html.escape(content('assets/OFL.txt')+'\n'+content('assets/Fraunces-OFL.txt'))+'</pre></div>'
 code = '<script>window.questMedia='+json.dumps(media)+'</script>'

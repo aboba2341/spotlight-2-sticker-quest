@@ -7,10 +7,15 @@ const root=path.join(__dirname,'..');
 const {makeDeck,glossaries,pages,numbers,speechWords}=vm.runInNewContext(
   fs.readFileSync(path.join(root,'course.js'),'utf8')+';({makeDeck,glossaries,pages,numbers,speechWords})'
 );
+const {paintedWords,paintColours,artAliases}=vm.runInNewContext(
+  fs.readFileSync(path.join(root,'art.js'),'utf8')+';({paintedWords,paintColours,artAliases})'
+);
+const artFiles=[...paintedWords].map(word=>word.replaceAll(' ','-')+'.webp').sort();
+assert.deepEqual(fs.readdirSync(path.join(root,'assets/painted')).filter(f=>f.endsWith('.webp')).sort(),artFiles);
 for(const word of speechWords){
   const slug=word.replaceAll(' ','-');
   assert(fs.existsSync(path.join(root,'assets/words',slug+'.mp3')));
-  if(!numbers.includes(word))assert(fs.existsSync(path.join(root,'assets/cards',slug+'.webp')));
+  if(!numbers.includes(word))assert(paintedWords.has(word)||paintColours[word],word);
 }
 const stats=[];
 for(let n=0;n<pages.length;n++){
@@ -70,6 +75,12 @@ for(const [meetings,friend] of data.friendNames.entries()){
   }
 }
 assert.equal(new Set(Object.values(recordings)).size,fs.readdirSync(path.join(root,'assets/voice')).filter(f=>f.endsWith('.mp3')).length);
+for(const u of units.flat()){
+  for(const word of [u.prize,...u.words]){
+    if(word.length===1||data.countWords.includes(word)||['the','this'].includes(word))continue;
+    assert(paintedWords.has(artAliases[word]||word)||paintColours[word],word);
+  }
+}
 let steps=0;
 for(const [url,{task}] of activityIndex){
   assert.equal(url,task.path);

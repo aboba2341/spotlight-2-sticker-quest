@@ -14,7 +14,6 @@ const speechWords = new Set([
   'tree house','chair','table','bed','radio','bedroom','bathroom','garden','living room',
   'candle','apple','banana','biscuit','burger','chips','chocolate','sandwich','ice cream','milk'
 ]);
-const extras = ['book','workbook','pen','pencil','bath','door','window','cake','chick','shell','phone','thumb','egg','party','happy','sad'];
 const glossaries = [
   [['My letters',...alphabet],['Look and say','apple','bed','garden','milk','pen','red','table','window'],
     ['Two letters, one sound','chick','shell','thumb','phone','this','that']],

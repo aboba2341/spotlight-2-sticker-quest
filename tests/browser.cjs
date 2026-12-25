@@ -50,7 +50,7 @@ async function checkHi(p){
   assert(await p.evaluate(()=>!player&&!document.querySelector('.speaking')));
   await p.reload();
   assert.equal(await p.innerText('#nameField b'),'?');
-  assert.equal(await p.locator('#moodField svg').count(),1);
+  assert.equal(await p.locator('#moodField img').count(),1);
   await choose('How are you?');
   assert.equal(await p.innerText('#friendLine'),'Fine, thanks!');
   assert(await p.evaluate(()=>round.step===2&&!won));
@@ -189,7 +189,13 @@ async function scenario(browser,width,height){
       open(albumPath(i));check(stage.querySelectorAll('.got').length===units[i].length,'stickers');
       open(page.id);
     }
-    open('album');check(stage.querySelectorAll('.earned').length===8,'original prizes');
+    open('album');
+    check(!stage.querySelector('.earned')&&stage.querySelectorAll('.lesson-strip img').length===23,'lesson album');
+    check([...stage.querySelectorAll('.album strong')].every((el,i)=>el.textContent===pages[i].name),'album titles');
+    for(const page of pages){
+      open(page.id);
+      check(stage.querySelectorAll('.practice-menu .earned').length===2,'original prizes');
+    }
     open('1/1a/listen');action('replay');check(round.step===0&&total()===23,'replay');
     open('1/stickers');
     return [count,[...new Set(over)]];

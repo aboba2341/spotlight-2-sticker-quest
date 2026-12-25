@@ -18,9 +18,7 @@
 .postcard strong{display:block;font-size:26px;margin:12px auto 4px}
 .postcard p{font-size:17px}
 .badgeArt{border-radius:11px;padding:8%;background:radial-gradient(#fff9 2px,transparent 2.5px) 0 0/19px 19px,var(--accent-bg);aspect-ratio:1}
-.badgeArt>svg,.gift>svg{width:100%;filter:drop-shadow(0 5px 0 #9c65492b)}
 .badgeArt>.art,.gift>.art{width:100%;border-radius:50%;border:5px solid white;box-shadow:0 4px 0 #3f24231a}
-.art svg{width:94%;height:auto}
 .art .plain{font-size:clamp(14px,2.1vw,20px)}
 .choices h2{margin-top:8px;font-size:clamp(28px,4vw,41px)}
 .choices .tag{background:transparent;padding:0;color:var(--green);font-size:16px}
@@ -32,8 +30,13 @@
 .extras .flat{flex:1;white-space:nowrap}
 .practice-menu{margin:22px auto 0}
 .practice-menu summary{color:var(--green);font-size:17px}
-.practice{width:auto;margin:0;padding:0}
-.practice button{min-width:44px;min-height:44px}
+.album{flex-wrap:wrap}
+.lesson-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1vw,9px);width:100%;padding-top:10px;border-top:1px dashed var(--line)}
+.lesson-strip i,.lesson-strip .art{width:100%;aspect-ratio:1;border-radius:50%}
+.lesson-strip i{background:#faf6ed;border:2px dashed #d8ccb7}
+.lesson-strip .art{border:2px solid #e3d4bb;box-shadow:0 2px #efe5d4}
+.badgeArt .art img,.gift .art img,.collect .art img,.lesson-strip .art img,.sticker .art img{width:88%;height:88%}
+.badgeArt>.art,.gift>.art,.lesson-strip .art,.collect>.art{background:white}
 .shelf,.project{padding:10px 5% 30px}
 .project{padding:20px;text-align:center}
 .project .line{justify-content:center}
@@ -55,9 +58,9 @@
 .collect{position:absolute;width:20%;aspect-ratio:1;min-width:44px;min-height:44px;border-radius:18%;transform:rotate(-4deg);display:grid;place-items:center}
 .collect:nth-child(even){transform:rotate(4deg)}
 .collect:hover{transform:translateY(-3px)}
-.collect>.art,.collect>svg{width:100%;height:auto;filter:drop-shadow(0 5px 0 #664b3726);pointer-events:none}
+.collect>.art{width:100%;height:auto;filter:drop-shadow(0 5px 0 #664b3726);pointer-events:none}
 .collect>.art{background:var(--sheet);border-radius:50%;border:4px solid white;box-shadow:0 0 0 2px #866d4933}
-.collect:not(.got)>.art,.collect:not(.got)>svg{opacity:.34;filter:grayscale(.85)}
+.collect:not(.got)>.art{opacity:.34;filter:grayscale(.85)}
 .collect b{background:#fffaf0;color:var(--ink);box-shadow:0 2px 3px #56380026;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:20px;white-space:nowrap;padding:3px 9px;font-size:clamp(14px,2vw,21px)}
 .collect.got b{top:92%;background:#136958;color:white;font-size:clamp(11px,1.5vw,16px)}
 .medal{margin:25px auto 0;text-align:center;font-size:17px}

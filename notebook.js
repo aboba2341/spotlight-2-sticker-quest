@@ -1,5 +1,4 @@
 'use strict';
-const albumNames=['My ABC','Family Album','My Room','My Party'];
 const complete=u=>u.tasks.every(t=>state[t.path]?.sticker);
 const stamps=u=>u.tasks.filter(t=>state[t.path]?.sticker).length;
 const goldEarned=i=>units[i].every(complete)&&finished(i,'review');
@@ -13,8 +12,7 @@ const caption=(i,u)=>pages[i].tag+' · '+u.tab;
 const currentPage=i=>units[i].find(u=>u.id===state['tab-'+i])||units[i][0];
 const albumPath=i=>key(i,'stickers');
 function prizeArt(i,u){
-  if(i===2)return roomSticker(roomItems.indexOf(u.prize));
-  return pictureArt(u.prize==='juice'?'orange juice':u.prize);
+  return pictureArt(u.prize);
 }
 function home(){
   const recent=[...activityIndex.keys()].find(path=>{
@@ -33,13 +31,16 @@ function home(){
 function album(){
   return '<div class="row">'+back('','All pages')+'</div><div class="heading small"><h1>My stickers</h1><p>'+
     (total()===unitCount?'You did it! All '+unitCount+' stickers are yours.':'Finish a lesson to get a sticker.')+'</p></div>'+
-    '<div class="albums">'+pages.map((p,i)=>nav(albumPath(i),scene(i)+'<strong>'+albumNames[i]+'</strong>'+stars(i)+icon('more'),'album page'+i)).join('')+'</div>'+
-    '<div class="footnote"><h2>Practice stickers</h2></div><div class="actions">'+pages.map((p,i)=>'<div class="marks practice page'+i+'">'+modes.map(m=>nav(key(i,m),sticker(i,m),'')).join('')+p.name+'</div>').join('')+'</div>';
+    '<div class="albums">'+pages.map((p,i)=>{
+      const strip=units[i].map(u=>complete(u)?prizeArt(i,u):'<i></i>').join('');
+      return nav(albumPath(i),scene(i)+'<strong>'+p.name+'</strong>'+stars(i)+icon('more')+
+        '<span class="lesson-strip" aria-hidden="true">'+strip+'</span>','album page'+i);
+    }).join('')+'</div>';
 }
 function collection(){
   const p=pages[n],list=units[n];
   return '<div class="row">'+back(currentPage(n).path,p.name)+nav('album','All stickers','flat')+'</div>'+
-    '<div class="heading small"><h1>'+albumNames[n]+'</h1><p>'+collected(n)+' / '+list.length+' stickers · Tap a sticker to play.</p></div>'+
+    '<div class="heading small"><h1>'+p.name+'</h1><p>'+collected(n)+' / '+list.length+' stickers · Tap a sticker to play.</p></div>'+
     '<div class="collection paper decor'+n+'"><span class="tape"></span><div class="background"></div>'+
     list.map((u,j)=>btn('nav',prizeArt(n,u)+'<b>'+u.tab+(complete(u)?' ✓':'')+'</b>',
       'collect slot'+j+(complete(u)?' got':''),'data-path="'+u.path+'" aria-label="'+u.name+', '+u.prize+(complete(u)?', collected':'')+'"')).join('')+'</div>'+
@@ -54,7 +55,7 @@ function taskLink(t,index){
 }
 function modulePage(){
   const p=pages[n],u=unitNow,list=units[n];
-  return '<div class="row">'+back('','All pages')+nav(albumPath(n),icon('book')+albumNames[n],'flat')+'</div>'+
+  return '<div class="row">'+back('','All pages')+nav(albumPath(n),icon('book')+'My stickers','flat')+'</div>'+
     '<section class="workbook"><div class="booktop"><h1>'+p.name+'</h1>'+nav(p.id+'/book',icon('book')+'Picture Book','flat')+'</div>'+
     '<nav aria-label="Lessons" class="tabs">'+list.map(x=>btn('nav',x.tab+(complete(x)?'<sup>✓</sup>':''),'',
       'data-path="'+x.path+'" aria-label="'+x.tab+' '+x.name+'" '+(x===u?'aria-current="page"':''))).join('')+'</nav>'+
@@ -110,7 +111,7 @@ function workbookPrize(){
     (chat?friendAlbum():'')+
     '<div class="actions">'+btn('replay',icon('reset')+(chat&&round.meetings?'Meet another friend':'Play again'),'flat')+
     (next?nav(next.path,next.name+icon('go'),'primary'):
-      done||gold?nav(albumPath(n),albumNames[n]+icon('go'),'primary'):nav(returnPath(),'Keep going'+icon('go'),'primary'))+'</div>'+
+      done||gold?nav(albumPath(n),'My stickers'+icon('go'),'primary'):nav(returnPath(),'Keep going'+icon('go'),'primary'))+'</div>'+
     (done&&units[n].indexOf(u)<units[n].length-1?'<div class="actions">'+nav(units[n][units[n].indexOf(u)+1].path,'Next lesson'+icon('go'),'flat')+'</div>':'')+
     (chat?lastChat():'')+'</section>';
 }

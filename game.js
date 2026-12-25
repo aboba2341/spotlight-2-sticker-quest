@@ -19,7 +19,7 @@ const icons={
 };
 const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
 const asset=path=>window.questMedia?.[path]||path;
-const star='<img width="34" height="34" src="'+asset('assets/star.svg')+'"  alt="">';
+const star='<img width="34" height="34" src="'+asset('assets/painted/star.webp')+'"  alt="">';
 const scene=n=>'<span class="scene page'+n+'" aria-hidden="true"></span>';
 const key=(n,m)=>pages[n].id+'/'+m;
 const taskName=(n,m)=>m==='vocabulary'?'Vocabulary Task':n===0?'Words & Sounds':'Grammar Task';
@@ -36,16 +36,10 @@ const slug=word=>word.replaceAll(' ','-');
 function pictureArt(word) {
   if(Array.isArray(word))return word.map(pictureArt).join('');
   let body;
-  const idx=extras.indexOf(word);
   if(countWords.includes(word))body='<span class="number">'+(countWords.indexOf(word)+1)+'</span>';
-  else if(drawings[word])body=inkCard(word);
-  else if(word==='lamp')body=roomSticker(5);
-  else if(word==='house')body=scene(2);
-  else if(['kitchen','pizza','orange juice'].includes(word))body='<img alt="" src="'+asset('assets/'+slug(word)+'.svg')+'">';
-  else if(idx>=0)body='<span class="extra" style="background-position:'+(idx%4)*100/3+'% '+Math.floor(idx/4)*100/3+'%"></span>';
-  else if(speechWords.has(word)||['dolphin','elephant'].includes(word))body='<img alt="" src="'+asset('assets/cards/'+slug(word)+'.webp')+'">';
+  else if(paintedWords.has(artAliases[word]||word))body=painted(artAliases[word]||word);
   else if(alphabet.includes(word))body='<span class="letter">'+word.toUpperCase()+' '+word+'</span>';
-  else if(['yellow','black','white','brown'].includes(word))body='<i class="swatch" style="background:'+(word==='brown'?'#83522f':word)+'"></i>';
+  else if(Object.hasOwn(paintColours,word))body='<i class="swatch" style="background:'+paintColours[word]+'"></i>';
   else body='<span class="letter plain">'+word+'</span>';
   return '<span class="art" role="img" aria-label="'+word+'">'+body+'</span>';
 }
