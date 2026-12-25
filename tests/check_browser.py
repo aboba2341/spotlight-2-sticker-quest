@@ -27,7 +27,7 @@ def scenario(page,url,width,shots):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),page.url
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
-    page.on('requestfailed',lambda r: errors.append(r.url) if not r.url.endswith('mp3') else None)
+    page.on('requestfailed',lambda r: errors.append((r.url,r.failure)) if not r.url.endswith('mp3') else None)
     page.on('response', lambda r: errors.append(r.url) if r.status>=400 else None)
     page.goto(url)
     assert not errors,errors
@@ -49,8 +49,8 @@ def scenario(page,url,width,shots):
     page.wait_for_selector('.cover')
     # The first board is played with actual pointer or touch events.
     tap('[data-path="starter"]')
-    tap('.practice-menu summary')
-    tap('[data-path="starter/vocabulary"]')
+    tap('[data-path="starter/family-a"]')
+    tap('[data-path="starter/family-a/pairs"]')
     page.wait_for_selector('.pairs')
     grab('pairs');ok()
     tap('[data-side=a][data-j="0"]')
@@ -61,12 +61,13 @@ def scenario(page,url,width,shots):
         tap(f'[data-side=b][data-j="{j}"]')
         tap(f'[data-side=a][data-j="{j}"]')
     tap('[data-act=next]')
+    page.evaluate("Promise.all(Array.from(document.images).map(i => i.decode()))")
     page.reload()
     page.wait_for_selector('.task')
     assert page.evaluate("round.step") == 1
     tap('[data-act=home]')
     page.wait_for_selector('.cover')
-    # Complete every remaining question through its rendered controls.
+    # Direct entry must respect the same lock as the lesson menu.
     for sec in ['warmup','starter','1','2']:
         tap(f'[data-path="{sec}"]')
         tap(f'[data-path="{sec}/book"]')
@@ -75,58 +76,18 @@ def scenario(page,url,width,shots):
         page.evaluate("Promise.all(Array.from(document.images).map(i => i.decode()))")
         grab('dictionary-'+sec)
         tap('.back')
-        for mode in ['vocabulary','grammar']:
-            tap('.practice-menu summary')
-            tap(f'[data-path="{sec}/{mode}"]')
-            page.wait_for_selector('.task')
-            if sec=='2' and mode=='grammar': grab('sentence')
-            result=page.evaluate("""() => {
-              const check=(v,msg)=>{if(!v)throw Error(msg+' '+location.hash+' step '+round.step)};
-              const click=sel=>{const btn=document.querySelector(sel);check(btn&&!btn.disabled,'Button: '+sel);btn.click()};
-              const action=a=>click('[data-act="'+a+'"]');
-              const inside=()=>check(document.documentElement.scrollWidth<=innerWidth+1,'Width');
-              let count=0;
-              while(question && count++<60) {
-                inside();
-                const q=question;
-                action('hint');
-                if(q.type==='pairs') {
-                  for (const i of q.order) {
-                    click('[data-side=a][data-j="'+i+'"]');click('[data-side=b][data-j="'+i+'"]');
-                  }
-                } else if (q.type==='tiles'){
-                  click('.option');click('.placed');
-                  q.bank.forEach((v,i)=>click('.option[data-j="'+i+'"]'));
-                  action('check');
-                  check(!won,'Wrong sequence accepted');
-                  for(const value of q.answer.slice(chosen.length)){
-                    const j=q.bank.findIndex((w,k)=>w===value&&!chosen.includes(k));
-                    click('.option[data-j="'+j+'"]');
-                  }
-                  inside();action('check');
-                } else {
-                  click('.option[data-j="'+q.bank.findIndex(v=>v!==q.answer)+'"]');
-                  check(!won,'Wrong choice accepted');
-                  click('.option[data-j="'+q.bank.indexOf(q.answer)+'"]');
-                }
-                check(won,'No reward');inside();action('next');
-              }
-              check(!!document.querySelector('.prize'),'No prize');inside();
-              return [deck.length,count];
-            }""")
-            print(width, sec, mode, result,flush=True)
-            if sec=='2' and mode=='grammar': grab('prize')
-            tap('.back')
-            page.wait_for_selector('.module')
-        tap('.back')
+        page.wait_for_selector('.locked')
+        assert page.locator('.locked').is_disabled()
+        page.evaluate("Promise.all(Array.from(document.images).map(i => i.decode()))")
+        page.goto(url+'#'+sec+'/review/grammar')
+        page.wait_for_selector('.prize .locked')
+        ok()
+        tap('[data-act=home]')
         page.wait_for_selector('.cover')
     tap('.count')
     page.wait_for_selector('.album')
-    assert page.locator('.earned').count()==8
+    assert page.locator('.lesson-strip i').count()==23
     grab('album')
-    tap('[data-path="1/grammar"]')
-    tap('[data-act=replay]')
-    assert page.evaluate('finished(2,"grammar") && round.step===0')
     tap('[data-act=guide]');tap('#reset');tap('#no');tap('#reset');tap('#yes')
     page.wait_for_selector('.cover')
     assert page.evaluate("total()") == 0

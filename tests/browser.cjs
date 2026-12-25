@@ -151,13 +151,18 @@ async function scenario(browser,width,height){
       for(const path of ['',page.id,page.id+'/book',page.id+'/portfolio',page.id+'/stickers',page.id+'/reading','album'])open(path);
       for(const u of units[i]){open(u.path);open(u.path+'/book');await Promise.all([...stage.querySelectorAll('img')].map(img=>img.decode()))}
       open(page.id+'/portfolio');
-      click('[data-act=project][data-pos="0"]');click('[data-act=project][data-pos="1"]');
-      render();check(stage.querySelectorAll('.project .line').length===2,'portfolio');
+      check(!stage.querySelector('.project,.practice-menu'),'old menu');
+      state[page.id+'/review']={sticker:true,step:7,seed:123};
+      for(const suffix of ['review','review/grammar','review/vocabulary','review/grammar/mistakes',...modes]){
+        open(page.id+'/'+suffix);
+        check(!question&&stage.querySelector('.locked:disabled'),'unlocked too early');
+      }
     }
     open('links');
     const links=[...stage.querySelectorAll('a')].map(a=>a.hash.slice(1));
     for(const url of activityIndex.keys())check(links.includes(url),'missing link '+url);
-    const all=[...activityIndex.keys(),...pages.flatMap(p=>modes.map(m=>p.id+'/'+m))];
+    const all=[...activityIndex.keys()];
+    for(const page of pages)check(links.includes(page.id+'/review'),'no review link');
     for(const url of all){
       open(url);
       let steps=0;
@@ -191,18 +196,54 @@ async function scenario(browser,width,height){
       }
       check(!!stage.querySelector('.prize'),'no prize');widthCheck();
     }
-    check(total()===23&&pages.every((_,i)=>goldEarned(i)),'collection');
+    function answer(correct){
+      const q=question;
+      if(q.type==='tiles'){
+        for(const w of correct?q.answer:q.bank){
+          const j=q.bank.findIndex((v,k)=>v===w&&!chosen.includes(k));
+          click('.option[data-j="'+j+'"]');
+        }
+        action('check');
+      }else if(q.type==='pairs'){
+        for(let j=0;j<q.left.length;j++){
+          click('[data-side=a][data-j="'+j+'"]');
+          click('[data-side=b][data-j="'+(correct?j:(j+1)%3)+'"]');
+        }
+        if(!practising)action('check');
+      }else{
+        const j=q.bank.findIndex(w=>(w===q.answer)===correct);
+        click('.option[data-j="'+j+'"]');
+        if(!practising)action('check');
+      }
+    }
     for(const [i,page] of pages.entries()){
       open(albumPath(i));check(stage.querySelectorAll('.got').length===units[i].length,'stickers');
-      open(page.id);
+      check(!goldEarned(i),'legacy score gave gold');
+      const hub=key(i,'review');
+      for(const [part,score] of [['grammar',7],['vocabulary',8],['grammar',8]]){
+        open(hub);
+        const path=examKey(i,part);
+        if(state[path])click('[data-act=retake][data-part="'+part+'"]');
+        open(path);
+        for(let j=0;j<10;j++){
+          check(round.step===j&&!won&&!stage.querySelector('[data-act=hint],[data-act=reveal]'),'test controls');
+          if(j===3)render();
+          answer(j<score);widthCheck();
+        }
+        open(hub);
+        check(state[path].best===score,'wrong mark');
+        check(goldEarned(i)===(part==='grammar'&&score===8),'gold threshold');
+        open(path+'/mistakes');
+        for(let j=score;j<10;j++){
+          check(stage.querySelector('.previous'),'missing prior answer');action('hint');answer(true);check(won,'mistake correction');action('next');
+        }
+        check(scoreOf(state[path])===score,'practice changed score');
+      }
     }
+    check(total()===23&&pages.every((_,i)=>goldEarned(i)),'collection');
     open('album');
     check(!stage.querySelector('.earned')&&stage.querySelectorAll('.lesson-strip img').length===23,'lesson album');
     check([...stage.querySelectorAll('.album strong')].every((el,i)=>el.textContent===pages[i].name),'album titles');
-    for(const page of pages){
-      open(page.id);
-      check(stage.querySelectorAll('.practice-menu .earned').length===2,'original prizes');
-    }
     open('1/1a/listen');action('replay');check(round.step===0&&total()===23,'replay');
     open('1/stickers');
     return [count,[...new Set(over)]];

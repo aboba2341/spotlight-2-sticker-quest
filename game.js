@@ -22,13 +22,11 @@ const asset=path=>window.questMedia?.[path]||path;
 const star='<img width="34" height="34" src="'+asset('assets/painted/star.webp')+'"  alt="">';
 const scene=n=>'<span class="scene page'+n+'" aria-hidden="true"></span>';
 const key=(n,m)=>pages[n].id+'/'+m;
-const taskName=(n,m)=>m==='vocabulary'?'Vocabulary Task':n===0?'Words & Sounds':'Grammar Task';
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(state));}catch{}};
 let state={};
 try {const saved=JSON.parse(localStorage.getItem(storeKey));if(saved&&typeof saved==='object'&&!Array.isArray(saved))state=saved;}catch{}
 let unitNow,taskNow;
-let n=-1,mode='',deck=[],round,question,won=false,chosen=[],solved=[],selection=null;
-const finished=(i,m)=>!!state[key(i,m)]?.sticker;
+let n=-1,deck=[],round,question,won=false,chosen=[],solved=[],selection=null;
 const route=hash=>{if(location.hash.slice(1)===hash)render();else location.hash=hash;};
 const btn=(action,text,cls='',attrs='')=>'<button type="button" class="'+cls+'" data-act="'+action+'" '+attrs+'>'+text+'</button>';
 const nav=(path,text,cls='')=>btn('nav',text,cls,'data-path="'+path+'"');
@@ -42,12 +40,6 @@ function pictureArt(word) {
   else if(Object.hasOwn(paintColours,word))body='<i class="swatch" style="background:'+paintColours[word]+'"></i>';
   else body='<span class="letter plain">'+word+'</span>';
   return '<span class="art" role="img" aria-label="'+word+'">'+body+'</span>';
-}
-function sticker(i,m,preview=false){
-  const done=finished(i,m);
-  const x=modes.indexOf(m);
-  const prizeWord=[['pencil','chick'],['happy','book'],['house','radio'],['cake','party']][i][x];
-  return '<span aria-label="'+taskName(i,m)+(done?' complete':'')+'" class="sticker s'+i+' t'+x+(done?' earned':'')+'">'+(done||preview?pictureArt(prizeWord):'☆')+'</span>';
 }
 function renderHeader(){
   const home=btn('home','<span class="logo">'+star+'</span><span>Sticker Quest<small>Spotlight 2 · Part 1</small></span>','brand');
@@ -125,14 +117,6 @@ function bonus(){
     miniReaders[n].map(([title,...lines])=>'<h2>'+title+'</h2>'+lines.map(line=>
       btn('read',icon('sound')+line,'line','data-word="'+line+'"')).join('')).join('')+'</details>';
 }
-function prize(){
-  const other=modes.find(m=>m!==mode);
-  return '<div class="row">'+back(pages[n].id,pages[n].name)+'</div><section class="paper prize">'+
-    sticker(n,mode)+'<h1>Well done!</h1><p>'+pages[n].name+' · '+taskName(n,mode)+'</p><p>'+deck.length+' / '+deck.length+' complete!</p>'+
-    '<div class="actions">'+btn('replay',icon('reset')+'Play again','flat')+
-    (finished(n,other)?nav('album','My stickers '+icon('go'),'primary'):nav(key(n,other),taskName(n,other)+icon('go'),'primary'))+'</div></section>';
-}
-
 function memoryBoard(q,hidden){
   return '<div class="memory">'+q.cards.map(w=>hidden&&w===q.answer?
     '<span class="art missing">?</span>':pictureArt(w)).join('')+'</div>'+
@@ -147,6 +131,7 @@ function showMemory(hidden){
 }
 function activity() {
   const q=question;
+  const testing=examPart&&!practising;
   let board='';
   if(q.exchange)board=friendBoard(q);
   else if(q.type==='pairs') {
@@ -156,11 +141,11 @@ function activity() {
   } else {
     let clue='';
     if(!q.exactWord){
-      if(q.listen&&!state.muted)clue=btn('reveal','Show words','flat');
-      else if(q.clue)clue='<span class="speech '+(q.spell?'spelling':'')+'">'+q.clue+'</span>';
+      if(q.listen&&!state.muted&&!testing)clue=btn('reveal','Show words','flat');
+      else if(q.clue&&(!q.listen||state.muted))clue='<span class="speech '+(q.spell?'spelling':'')+'">'+q.clue+'</span>';
     }
     const visual=q.visual?'<span class="visual">'+pictureArt(q.visual)+'</span>':'';
-    const sound=btn('hear',icon('sound')+(q.listen?'Listen':''),q.listen?'primary':'round','aria-label="Listen"');
+    const sound=testing&&!q.clue?'':btn('hear',icon('sound')+(q.listen?'Listen':''),q.listen?'primary':'round','aria-label="Listen"');
     const intro=q.intro?'<p>'+q.intro+'</p>':'';
     board=intro+'<div class="clue">'+visual+(q.listen?sound+clue:clue+sound)+'</div>';
     if(q.cards)board='<div id="memory">'+memoryBoard(q,false)+'</div>';
@@ -168,20 +153,22 @@ function activity() {
     if(q.type==='tiles') board+='<div id="answer" class="answer"></div>';
     board+='<div class="bank '+q.type+'" '+(q.cards?'hidden':'')+'>'+q.bank.map((item,j)=>btn('pick',q.type==='picture'?pictureArt(item):item,'option '+(q.type==='picture'?'card':''),'data-j="'+j+'"')).join('')+'</div>';
   }
-  return '<div class="row">'+back(returnPath(),unitNow?unitNow.tab+' · '+unitNow.name:pages[n].name)+'<strong class="counter" id="counter">'+(round.step+1)+' / '+deck.length+'</strong></div>'+
+  const controls=testing?btn('check','Check'+icon('go'),'primary','disabled'):
+    btn('hint',icon('hint')+'Hint','flat')+(q.type==='tiles'?btn('check','Check '+icon('check'),'primary','disabled'):'');
+  return '<div class="row">'+back(returnPath(),examPart?'Now I Know!':unitNow?unitNow.tab+' · '+unitNow.name:pages[n].name)+'<strong class="counter" id="counter">'+(round.step+1)+' / '+deck.length+'</strong></div>'+
     '<section class="paper task'+(q.exchange?' conversation':'')+'"><div class="meter"><div id="fill" style="width:'+100*round.step/deck.length+'%"></div></div>'+
     '<div class="task-label"><span class="tag">'+(unitNow?caption(n,unitNow):pages[n].tag)+'</span>'+q.label+'</div><h1>'+q.title+'</h1>'+
-    board+'<div role="status" id="notice">'+(q.cards?'Remember the pictures!':'')+'</div><div class="controls" id="controls" '+(q.cards?'hidden':'')+'>'+btn('hint',icon('hint')+'Hint','flat')+
-    (q.type==='tiles'?btn('check','Check '+icon('check'),'primary','disabled'):'')+'</div></section>'+
+    board+(practising?previousAnswer(q):'')+'<div role="status" id="notice">'+(q.cards?'Remember the pictures!':'')+'</div><div class="controls" id="controls" '+(q.cards?'hidden':'')+'>'+controls+'</div></section>'+
     (location.protocol.startsWith('http')?'<div class="share">'+btn('copy','Copy link','flat')+'</div>':'');
 }
 function render(){
   stopSound();
   const path=location.hash.slice(1);
   const [id,kind,part]=path.split('/');
-  n=pages.findIndex(p=>p.id===id);mode=kind;
+  n=pages.findIndex(p=>p.id===id);
   document.body.className='page'+n;
   renderHeader();
+  examPart='';practising=false;
   won=false;chosen=[];solved=[];selection=null;question=null;
   let html;
   const entry=activityIndex.get(path);
@@ -194,19 +181,20 @@ function render(){
   else if(kind==='book'||(unitNow&&part==='book'))html=dictionary();
   else if(kind==='reading')html=readingPage();
   else if(kind==='stickers')html=collection();
-  else if(kind==='portfolio')html=portfolio();
-  else if(!taskNow&&!modes.includes(mode)){
+  else if(kind==='review')html=examPage(part,path.split('/')[3]==='mistakes');
+  else if(modes.includes(kind))html=examMenu();
+  else if(!taskNow){
     unitNow=unitNow||currentPage(n);
     html=modulePage();
   }else {
-    const k=taskNow?taskNow.path:key(n,mode);
+    const k=taskNow.path;
     if(!state[k]||typeof state[k].seed!=='number')state[k]={step:0,seed:Date.now()>>>0};
     round=state[k];
-    deck=taskNow?workbookDeck(taskNow,round.seed,round):makeDeck(n,mode,round.seed);
+    deck=workbookDeck(taskNow,round.seed,round);
     if(!Number.isInteger(round.step)||round.step<0||round.step>deck.length)round.step=0;
     question=deck[round.step];
     if(question&&taskNow)state.resume=k;
-    html=question?activity():taskNow?workbookPrize():prize();
+    html=question?activity():workbookPrize();
     save();
   }
   stage.innerHTML=html;
@@ -220,6 +208,7 @@ function render(){
       el.classList.add('correct');el.disabled=true;
     });
   }
+  if(examPart&&!practising)markExam();
   window.scrollTo(0,0);
   stage.focus({preventScroll:true});
   document.title=(n<0?'Sticker Quest':pages[n].name)+' · Spotlight 2';
@@ -236,7 +225,8 @@ function win(){
   delete round.solved;
   round.step++;
   const last=round.step===deck.length;
-  if(last){
+  if(practising)stage.querySelector('.previous')?.remove();
+  if(last&&!practising){
     round.sticker=true;
     if(question.exchange==='chat')round.meetings=question.visit+1;
     if(taskNow&&state.resume===taskNow.path)delete state.resume;
@@ -248,7 +238,7 @@ function win(){
   const answer=question.spoken;
   if(question.exchange)finishExchange();
   else note(answer?'✓ '+answer:'✓ Great work!','right');
-  $('controls').innerHTML=btn('next',(last?(taskNow?'Finish':'My sticker'):'Next')+icon('go'),'primary pulse');
+  $('controls').innerHTML=btn('next',(last?'Finish':'Next')+icon('go'),'primary pulse');
   if(!question.exchange){if(answer)speak(answer);else chime();}
   $('controls').firstElementChild.focus({preventScroll:true});
   $('controls').scrollIntoView({block:'nearest'});
@@ -276,11 +266,13 @@ function pick(el,j){
     chosen.push(j);updateTiles();note('');
     return;
   }
+  if(examPart&&!practising){round.pick=j;save();markExam();return;}
   if(question.bank[j]===question.answer){el.classList.add('correct');win();}
   else wrong(el);
 }
 function pair(el,j){
   if(won||solved.includes(j))return;
+  if(examPart&&!practising)return examMatch(el,j);
   note('');
   if(!selection||selection.dataset.side===el.dataset.side){
     selection?.setAttribute('aria-pressed','false');
@@ -354,17 +346,6 @@ document.addEventListener('click',e=>{
     case 'hide':showMemory(true);break;
     case 'peek':showMemory(false);break;
     case 'reveal':el.replaceWith(question.clue);break;
-    case 'project':{
-      const k=key(n,'project');
-      const list=state[k]||[];
-      list[pos]=projects[n][pos][1][j];state[k]=list;save();stopSound();
-      const y=window.scrollY,wasComplete=!!stage.querySelector('.project .line');
-      stage.innerHTML=portfolio();
-      const active=stage.querySelector('[data-act=project][data-pos="'+pos+'"][data-j="'+j+'"]');
-      active.focus({preventScroll:true});window.scrollTo(0,y);
-      if(list[0]&&list[1]&&!wasComplete)stage.querySelector('.project .line').focus();
-      speak(list[pos]);break;
-    }
     case 'links':guide.close();route('links');break;
     case 'guide':openGuide();break;
     case 'read':stage.querySelectorAll('.reading').forEach(x=>x.classList.remove('reading'));el.classList.add('reading');speak(word,true);break;
@@ -374,9 +355,17 @@ document.addEventListener('click',e=>{
     case 'pick':pick(el,+j);break;
     case 'pair':pair(el,+j);break;
     case 'undo':if(!won){chosen.splice(+pos,1);note('');updateTiles();}break;
-    case 'check':if(!won)check();break;
+    case 'retake':
+      if(unlocked(n)&&modes.includes(el.dataset.part)){
+        startExam(el.dataset.part);route(examKey(n,el.dataset.part));
+      }
+      break;
+    case 'check':if(!won){if(examPart&&!practising)submitExam();else check();}break;
     case 'hint':if(!won)hint();break;
-    case 'next':render();if(!question)chime();break;
+    case 'next':
+      if(practising&&round.step===deck.length)route(key(n,'review'));
+      else {render();if(!question)chime();}
+      break;
     case 'replay':delete round.firstQuestion;delete round.tiles;delete round.solved;round.step=0;round.seed=Date.now()>>>0;save();render();break;
   }
 });

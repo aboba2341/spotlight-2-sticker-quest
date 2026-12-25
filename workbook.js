@@ -260,17 +260,9 @@ const storyBanks=[
     test('Pip wants to go home. Sam likes it here.','Pip',['Sam'],'Who wants to go home?'),
     test('Pip likes the country. Sam likes the town.','Sam',['Pip'],'Who likes the town?')]
 ];
-const reviews=[
-  [...hello,...firstLanguage().slice(4,8)],
-  [starter[1],starter[6],starter[8],starter[10],starter[13],starter[15],starter[17]],
-  [homeBank[0],homeBank[2],homeBank[6],homeBank[9],homeBank[11],homeBank[14],homeBank[15]],
-  [birthday[0],birthday[3],birthday[4],birthday[5],birthday[11],birthday[19],birthday[20]]
-];
 const extrasByPage=reading.map((sets,i)=>[
   ...sets.map(([num,name,l,r,title])=>({...sounds(name,l.split(' '),r.split(' '),title||'Match the vowel sound'),id:'sound-'+num})),
-  task('story',['My First Chat','A Family Story','Two Mice','A Mouse Picnic'][i],()=>storyBanks[i]),
-  task('review','Now I Know!',r=>[...shuffled(reviews[i],r).slice(0,5),
-    ...find([abc,family,rooms,[...menu,...countWords]][i],'Review',2).make(r)])
+  task('story',['My First Chat','A Family Story','Two Mice','A Mouse Picnic'][i],()=>storyBanks[i])
 ]);
 const activityIndex=new Map();
 for(const [i,list] of units.entries()){
