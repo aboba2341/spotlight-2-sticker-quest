@@ -32,7 +32,7 @@ def inline_css(match):
 
 assets = [f for f in (root/'assets').rglob('*') if f.is_file() and not f.name.startswith('.')]
 media = {f.relative_to(root).as_posix(): data_url(f) for f in assets
-         if f.parent.name in {'painted','words','voice'} or f.suffix=='.svg'}
+         if f.parent.name in {'painted','words','voice','hi'} or f.suffix=='.svg'}
 source = content('index.html')
 styles = r'<link rel="stylesheet" href="([\w.-]+\.css)(?:\?[^"]*)?">'
 scripts = r'<script defer src="([\w.-]+\.js)(?:\?[^"]*)?"></script>'

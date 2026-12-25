@@ -60,11 +60,25 @@ assert.equal(data.countWords.length,12);
 assert.equal(units.flat().length,23);
 assert.equal(activityIndex.size,units.flat().flatMap(u=>u.tasks).length+data.extrasByPage.flat().length);
 for(const u of units.flat())for(const w of u.words)assert(recorded(w),w);
+const {hiClip}=vm.runInNewContext(fs.readFileSync(path.join(root,'hi.js'),'utf8')+';({hiClip})',{friendNames:data.friendNames});
+const hiFiles=new Set();
+function checkHiClip(text,speaker){
+  const file=hiClip(text,speaker);
+  assert(file&&fs.statSync(path.join(root,file)).size>1500,text);
+  hiFiles.add(path.basename(file));
+}
+for(const word of units[0][0].words)checkHiClip(word);
+for(const q of workbookDeck(activityIndex.get('warmup/hello/listen').task,0))checkHiClip(q.clue);
+for(const q of workbookDeck(activityIndex.get('warmup/hello/talk').task,0)){
+  checkHiClip(q.clue,'Lucy');
+  checkHiClip(q.spoken,'Ben');
+}
 const chat=activityIndex.get('warmup/hello/read').task;
 for(const [meetings,friend] of data.friendNames.entries()){
   for(const firstQuestion of ['name','mood']){
     const deck=workbookDeck(chat,451,{meetings,firstQuestion});
     assert.equal(deck.length,4);
+    for(const q of deck){checkHiClip(q.spoken,'Jo');checkHiClip(q.clue,friend)}
     assert.deepEqual(deck[1].bank,deck[2].bank);
     const name=firstQuestion==='name'?1:2;
     assert.equal(deck[name].answer,'What’s your name?');
@@ -74,6 +88,7 @@ for(const [meetings,friend] of data.friendNames.entries()){
     for(const q of deck)for(const text of [q.clue,...q.bank])assert(recorded(text),text);
   }
 }
+assert.deepEqual([...hiFiles].sort(),fs.readdirSync(path.join(root,'assets/hi')).filter(f=>f.endsWith('.mp3')).sort());
 assert.equal(new Set(Object.values(recordings)).size,fs.readdirSync(path.join(root,'assets/voice')).filter(f=>f.endsWith('.mp3')).length);
 for(const u of units.flat()){
   for(const word of [u.prize,...u.words]){

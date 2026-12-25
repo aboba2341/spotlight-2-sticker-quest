@@ -69,7 +69,7 @@ function friendHint(){
   else target.classList.add('needed');
   if(q.hinted){
     target.classList.add('needed');
-    speak(q.answer,false,null,target);
+    speak(q.answer,false,null,target,'Jo');
   }
   q.hinted=true;
   updateHintButton();
@@ -78,12 +78,13 @@ function friendHint(){
 function updateHintButton(){
   $('controls').firstElementChild.innerHTML=state.muted?icon('hint')+'Show me':icon('sound')+'Hear it';
 }
-function lineButton(line,speaker){
-  const who=speaker?'<small>'+speaker+'</small>':'';
-  return btn('line',icon('sound')+'<span>'+who+line+'</span>','said','data-word="'+line+'"');
+function lineButton(line,speaker,showName=true){
+  const who=showName?'<small>'+speaker+'</small>':'';
+  return btn('line',icon('sound')+'<span>'+who+line+'</span>','said','data-speaker="'+speaker+'" data-word="'+line+'"');
 }
 function bubble(id,line){
-  $(id+'Line').innerHTML=lineButton(line);
+  const speaker=question.exchange==='reply'?(id==='mine'?'Ben':'Lucy'):(id==='mine'?'Jo':question.friend);
+  $(id+'Line').innerHTML=lineButton(line,speaker,false);
   return $(id+'Line').firstElementChild;
 }
 function chooseLine(el,line){

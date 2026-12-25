@@ -21,6 +21,7 @@ async function checkHi(p){
     await tap('listenFriend');
     await p.waitForFunction(()=>player?.readyState>=2);
   }
+  assert(await p.evaluate(()=>player.src===new URL(asset('assets/hi/lucy-hello.mp3'),location.href).href));
   await choose('Goodbye!');
   assert.equal(await p.innerText('#notice'),'Try again!');
   await choose('Hi!');
@@ -41,7 +42,9 @@ async function checkHi(p){
   await pictures(2);
   await choose('Hello!');
   await p.waitForFunction(()=>document.querySelector('#friendLine .speaking')&&player?.readyState>=2);
+  assert(await p.evaluate(()=>player.src===new URL(asset('assets/hi/mia-hi.mp3'),location.href).href));
   await p.tap('#mineLine button');
+  assert(await p.evaluate(()=>player.src===new URL(asset('assets/hi/jo-hello.mp3'),location.href).href));
   await p.waitForFunction(()=>document.querySelector('#mineLine .speaking')&&player?.readyState>=2);
   await next();
   await pictures(2);
@@ -64,6 +67,10 @@ async function checkHi(p){
   await p.tap('.lastChat summary');
   assert.deepEqual(await p.locator('.lastChat button').evaluateAll(bs=>bs.map(b=>b.dataset.word)),
     ['Hello!','Hi!','How are you?','Fine, thanks!','What’s your name?','I’m Mia.','Goodbye, Mia!','Bye!']);
+  await p.tap('.lastChat button[data-word="I’m Mia."]');
+  await p.waitForFunction(()=>player?.readyState>=2);
+  assert(await p.evaluate(()=>player.src===new URL(asset('assets/hi/mia-intro.mp3'),location.href).href));
+  await tap('sound');
   await tap('replay');
   await pictures(2);
   await choose('Hello!');

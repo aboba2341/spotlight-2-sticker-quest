@@ -63,7 +63,7 @@ function stopSound(){
   if(player){player.pause();player=null;}
   if('speechSynthesis' in window)window.speechSynthesis.cancel();
 }
-function speak(text,manual=false,after,source) {
+function speak(text,manual=false,after,source,speaker=source?.dataset.speaker) {
   stopSound();
   if(!text)return;
   if(state.muted){
@@ -97,8 +97,9 @@ function speak(text,manual=false,after,source) {
     speechSynthesis.speak(u);
   }
   const word=text.toLowerCase();
-  const clip=speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
-    recordings[text]?'assets/voice/'+recordings[text]+'.mp3':null;
+  const hi=unitNow?.path==='warmup/hello'?hiClip(text,speaker):null;
+  const clip=hi||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
+    recordings[text]?'assets/voice/'+recordings[text]+'.mp3':null);
   if(clip){
     player=new Audio(asset(clip));
     player.onended=ended;
