@@ -96,23 +96,29 @@ function makeChat(rand,progress={}){
   ].map((q,i)=>({...q,exchange:'chat',friend,visit,answers,first,
     title:['Meet a friend','Ask a question','Ask another question','Time to go!'][i]}));
 }
-// A–H covers each target exactly once before shuffling again on replay.
-const firstWords=abc.slice(0,8);
-function letterPractice(id,name,title){
+// X is learnt at the end of box. Use that same position for the gap and distractors.
+const letterAt=w=>w==='box'?2:0;
+const targetLetter=w=>w[letterAt(w)];
+const similarLetters={
+  a:'ed',b:'dh',c:'eg',d:'ba',e:'ca',f:'bh',g:'ac',h:'bf',
+  i:'jl',j:'il',k:'lp',l:'ik',m:'no',n:'mp',o:'qp',p:'qn',q:'op',
+  r:'tv',s:'zx',t:'rz',u:'vy',v:'uw',w:'vu',x:'yz',y:'vx',z:'sx'
+};
+function letterPractice(words,id,name,title){
   return task(id,name,(rand,progress)=>{
     const again=!!progress?.sticker;
-    return shuffled(firstWords,rand).slice(0,id==='memory'?4:8).map(w=>{
-      const q={lessonA:true,title,spoken:w,type:'choice',answer:w};
-      const others=shuffled(firstWords.filter(x=>x!==w),rand);
+    return shuffled(words,rand).slice(0,id==='memory'?4:words.length).map(w=>{
+      const q={letterLesson:true,title,spoken:w,type:'choice',answer:w};
+      const others=shuffled(words.filter(x=>x!==w),rand);
       if(id==='memory'){
         q.cards=shuffled([w,...others.slice(0,again?5:3)],rand);
         q.options=[w,...others.slice(0,2)];
       }else if(id==='spell'){
-        const similar={a:'ed',b:'dh',c:'eg',d:'ba',e:'ca',f:'bh',g:'ac',h:'bf'};
-        q.answer=w[0];
+        q.gap=letterAt(w);
+        q.answer=targetLetter(w);
         q.spell=true;
         q.visual=w;
-        q.options=[w[0],...(again?[...similar[w[0]]]:others.slice(0,2).map(x=>x[0]))];
+        q.options=[q.answer,...(again?similarLetters[q.answer]:others.slice(0,2).map(targetLetter))];
       }else{
         q.options=[w,...others.slice(0,again?3:2)];
         if(id==='listen')Object.assign(q,{listen:true,type:'picture',clue:w});
@@ -122,17 +128,16 @@ function letterPractice(id,name,title){
     });
   });
 }
-unit(0,'a','a','My Letters! A–H',6,'cat',firstWords,
-  letterPractice('listen','Listen & Find','Listen and choose'),
-  letterPractice('words','Find the Word','Find the word'),
-  letterPractice('spell','Missing Letter','Find the letter'),
-  letterPractice('memory','What’s Missing?','Remember the pictures'));
 for(const [id,title,start,end,page,prize] of [
-  ['b','I–Q',8,17,8,'queen'],['c','R–Z',17,26,10,'rabbit']
+  ['a','A–H',0,8,6,'cat'],['b','I–Q',8,17,8,'queen'],['c','R–Z',17,26,10,'rabbit']
 ]){
-  const list=abc.slice(start,end);
-  unit(0,id,id,'My Letters! '+title,page,prize,list,
-    find(list),labels(list,'Picture Hunt'),spell(list,true),memory(list));
+  const words=abc.slice(start,end);
+  unit(0,id,id,'My Letters! '+title,page,prize,words,
+    letterPractice(words,'listen','Listen & Find','Listen and choose'),
+    letterPractice(words,'words','Find the Word','Find the word'),
+    letterPractice(words,'spell','Missing Letter','Find the letter'),
+    letterPractice(words,'memory','What’s Missing?','Remember the pictures'));
+  units[0].at(-1).letterRange=title;
 }
 const shch=['sheep','fish','ship','chick','cheese','shell'];
 const thph=['thumb','three','photo','dolphin','elephant','phone'];

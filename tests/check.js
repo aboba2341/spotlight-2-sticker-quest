@@ -96,20 +96,23 @@ for(const u of units.flat()){
     assert(paintedWords.has(artAliases[word]||word)||paintColours[word],word);
   }
 }
-const lessonA=units[0].find(u=>u.id==='a');
-for(const w of lessonA.words)assert(fs.statSync(path.join(root,'assets/letters',w+'.mp3')).size>800);
-for(const task of lessonA.tasks)for(let i=0;i<200;i++)for(const sticker of [true,false]){
-  const deck=workbookDeck(task,i*998917,{sticker});
-  const memory=task.id==='memory';
-  assert.equal(deck.length,memory?4:8);
-  assert.equal(new Set(deck.map(q=>q.spoken)).size,deck.length);
-  for(const q of deck){
-    assert(lessonA.words.includes(q.spoken)&&q.lessonA);
-    assert.equal(q.bank.length,sticker&&!memory&&!q.spell?4:3);
-    if(q.spell)assert(q.answer===q.spoken[0]&&q.bank.every(c=>/^[a-h]$/.test(c)));
-    if(memory){
-      assert.equal(new Set(q.cards).size,sticker?6:4);
-      assert(q.bank.every(w=>q.cards.includes(w)));
+for(const [id,letters] of [['a','abcdefgh'],['b','ijklmnopq'],['c','rstuvwxyz']]){
+  const lesson=units[0].find(u=>u.id===id);
+  assert.equal(lesson.words.length,letters.length);
+  for(const w of lesson.words)assert(fs.statSync(path.join(root,'assets/letters',w+'.mp3')).size>800);
+  for(const task of lesson.tasks)for(let i=0;i<200;i++)for(const sticker of [true,false]){
+    const deck=workbookDeck(task,i*998917,{sticker});
+    const memory=task.id==='memory';
+    assert.equal(deck.length,memory?4:lesson.words.length);
+    assert.equal(new Set(deck.map(q=>q.spoken)).size,deck.length);
+    for(const q of deck){
+      assert(lesson.words.includes(q.spoken)&&q.letterLesson);
+      assert.equal(q.bank.length,sticker&&!memory&&!q.spell?4:3);
+      if(q.spell)assert(q.answer===q.spoken[q.spoken==='box'?2:0]&&q.bank.every(c=>letters.includes(c)));
+      if(memory){
+        assert.equal(new Set(q.cards).size,sticker?6:4);
+        assert(q.bank.every(w=>q.cards.includes(w)));
+      }
     }
   }
 }

@@ -101,13 +101,14 @@ async function checkHi(p){
   console.log('Hi: dialogue order, replay, mute, refresh, hints and three friends OK');
 }
 
-async function checkLetters(p){
-  const go=id=>p.goto(url+'#warmup/a/'+id);
+async function checkLetters(p,tab){
+  const go=id=>p.goto(url+'#warmup/'+tab+'/'+id);
   const tap=act=>p.tap('[data-act='+act+']');
   const audioReady=()=>p.waitForFunction(()=>player?.readyState>=2&&
     (player.src.startsWith('data:')||player.src.includes('assets/letters/')),null,{timeout:15000});
   await go('book');
-  for(const w of ['ant','bed','cat','dog','egg','flag','glass','horse']){
+  await p.waitForSelector('.dict');
+  for(const w of await p.evaluate(()=>unitNow.words)){
     await p.tap('[data-word='+w+']');
     await audioReady();
     assert(await p.evaluate(w=>player.src.endsWith(letterClip(w))||player.src===asset(letterClip(w)),w));
@@ -131,18 +132,19 @@ async function checkLetters(p){
   await go('memory');await tap('line');await audioReady();await tap('hide');
   await tap('hint');await p.waitForSelector('#lost img');
   await p.waitForFunction(()=>document.querySelector('#lost')?.textContent==='?');
-  await p.evaluate(()=>{
-    for(const t of units[0].find(u=>u.id==='a').tasks){
+  await p.evaluate(tab=>{
+    const lesson=units[0].find(u=>u.id===tab);
+    for(const t of lesson.tasks){
       const path=t.path;
-      state[path]={sticker:true,step:t.id==='memory'?4:8,seed:17};
+      state[path]={sticker:true,step:t.id==='memory'?4:lesson.words.length,seed:17};
       history.replaceState(null,'','#'+path);render();
       stage.querySelector('[data-act=replay]').click();
       if(question.cards)hideLetterCard(question);
       if((question.cards?.length||question.bank.length)!==({memory:6,words:4,listen:4,spell:3})[t.id])throw Error(path);
       if(document.body.scrollWidth>innerWidth)throw Error('overflow '+path);
     }
-  });
-  console.log('A–H: clips, hints, recall, resume and replays OK');
+  },tab);
+  console.log(tab,'clips, hints, recall, resume and replays OK');
 }
 
 async function scenario(browser,width,height){
@@ -213,7 +215,11 @@ async function scenario(browser,width,height){
       while(question&&steps++<45){
         widthCheck();count++;
         const q=question;
-        if(q.cards){action('hide');if(!q.lessonA){action('peek');action('hide');}}
+        if(q.letterLesson&&q.spell&&q.spoken==='box'){
+          check(stage.querySelector('.gapWord').textContent==='bo?','box gap');
+          action('hint');check(stage.querySelector('#notice mark').textContent==='x','box hint');
+        }
+        if(q.cards){action('hide');if(!q.letterLesson){action('peek');action('hide');}}
         action('hint');
         if(q.type==='pairs'){
           for(const j of q.order){
@@ -298,7 +304,7 @@ async function scenario(browser,width,height){
   }
   await tap('[data-act=guide]');await tap('#reset');await tap('#no');await tap('#reset');await tap('#yes');
   await p.waitForSelector('.cover');assert.equal(await p.evaluate(()=>total()),0);
-  if(width===390){await checkHi(p);await checkLetters(p);}
+  if(width===390){await checkHi(p);for(const tab of ['a','b','c'])await checkLetters(p,tab);}
   console.log(width,results,'errors',errors.slice(0,3));
   assert.deepEqual(errors,[]);assert.deepEqual(results[1],[]);
   await p.close();

@@ -167,7 +167,7 @@
 .previous s,.previous s>span{display:inline-flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap}
 .previous .art{width:38px}
 
-/* A–H. One instruction, a single target and equally sized answers. */
+/* A–Z. One instruction, a single target and equally sized answers. */
 .letters{max-width:810px;margin:auto;text-align:center;padding:clamp(20px,4vh,38px) 12px 22px}
 .letters h1{margin:6px auto 18px;font-size:clamp(25px,5vw,40px)}
 .letters>.primary,.letters>.flat{margin:12px auto 0}
@@ -208,3 +208,17 @@
   .letters.lesson-listen .count4{max-width:min(100%,37vh)}
 }
 .letters.lesson-listen.finished .bank{grid-template-columns:min(44vw,190px);justify-content:center}
+
+/* Keep longer labels such as kangaroo and umbrella on one line. */
+.letters.wideWords:is(.lesson-words,.lesson-memory) .bank{max-width:550px}
+.letters.wideWords:is(.lesson-words,.lesson-memory) .option{font-size:clamp(20px,4.6vw,28px)}
+@media(max-width:455px){
+  .letters.wideWords:is(.lesson-words,.lesson-memory) .bank.count3{grid-template-columns:1fr;max-width:245px;gap:9px;margin-top:14px}
+  .letters.wideWords.lesson-memory .recallBoard.count4{max-width:min(100%,31vh)}
+  .letters.wideWords.lesson-memory .recallBoard.count6{max-width:min(100%,46vh)}
+}
+@media(max-width:455px) and (max-height:760px){
+  .letters.wideWords.lesson-memory .recallBoard.count4{max-width:25vh}
+  .letters.wideWords.lesson-memory .recallBoard.count6{max-width:38vh}
+  .letters.wideWords.lesson-memory .option{min-height:45px;padding-block:6px}
+}
