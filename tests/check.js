@@ -252,7 +252,7 @@ for(const [url,{task}] of activityIndex){
       }
     }
     for(const q of deck){
-      if(q.room)continue;
+      if(q.room||q.studio)continue;
       assert(recorded(q.spoken),q.spoken);
       if(!q.spell)assert(recorded(q.clue),q.clue);
       if(q.type==='pairs'){
@@ -287,7 +287,7 @@ for(let i=0;i<4;i++)for(const part of (i===0?['test']:['vocabulary','grammar']))
     }
     versions.add(JSON.stringify(deck));
     for(const q of deck){
-      if(q.room)continue;
+      if(q.room||q.studio)continue;
       assert(recorded(q.spoken),q.spoken);
       if(!q.spell)assert(recorded(q.clue),q.clue);
       if(q.type==='pairs'){
@@ -305,3 +305,44 @@ for(let i=0;i<4;i++)for(const part of (i===0?['test']:['vocabulary','grammar']))
   assert.equal(versions.size,200);
 }
 console.log('1 warm-up + 3 two-part reviews × 10 questions, 200 seeds OK.');
+
+for(const [id,counts] of [['family-a',[6,5,8,5]],['family-b',[10,7,6,6]]]){
+  const u=units[1].find(x=>x.id===id);
+  assert.equal(u.prize,id==='family-a'?'family tree':'palette');
+  assert.equal(u.tasks.length,4);
+  for(let seed=0;seed<200;seed++)for(const sticker of [false,true]){
+    const decks=u.tasks.map(t=>workbookDeck(t,seed*193939,{sticker}));
+    decks.forEach((deck,i)=>{
+      assert.equal(deck.length,counts[i]);
+      assert(deck.every(q=>q.studio&&q.again===sticker));
+    });
+    const [first,second,third,last]=decks;
+    if(id==='family-a'){
+      assert.equal(new Set(first.map(q=>q.target[0])).size,6);
+      for(const q of second){
+        assert.equal(q.before.filter((w,i)=>q.after[i]!==w).length,2);
+        assert.deepEqual(new Set(q.before),new Set(q.after));
+        assert.deepEqual(new Set(q.target),new Set(q.before.filter((w,i)=>q.after[i]!==w)));
+      }
+      assert.equal(third.filter(q=>q.from<4).length,sticker?2:0);
+      for(const q of third){
+        assert(q.choices.includes(q.target[0]));
+        assert.equal(new Set(q.choices).size,3);
+      }
+      for(const q of last)assert.deepEqual(new Set(q.target),new Set(q.choices));
+    }else{
+      assert.equal(new Set(first.map(q=>q.object)).size,10);
+      for(const q of first)assert.equal(q.colour!==q.target[0],sticker);
+      assert.equal(new Set(second.flatMap(q=>q.people||[])).size,6);
+      assert.equal(third.map(q=>q.target[0]).join(''),'100100');
+      assert.equal(last.map(q=>q.part).join(','),sticker?'0,0,1,1,2,2':'-1,-1,-1,-1,-1,-1');
+    }
+  }
+}
+console.log('Family studio: two passes, 200 seeds OK.');
+const {studioLines,studioAudio}=vm.runInNewContext(fs.readFileSync(path.join(root,'studio.js'),'utf8')+';({studioLines,studioAudio})');
+const clips=studioAudio.flatMap(k=>studioLines[k].map((_,i)=>k+'-'+i+'.mp3'));
+const directory=path.join(root,'assets/studio');
+assert.deepEqual(fs.readdirSync(directory).filter(x=>x.endsWith('.mp3')).sort(),Array.from(clips).sort());
+for(const clip of clips)assert(fs.statSync(path.join(directory,clip)).size>6000);
+console.log(clips.length,'studio recordings OK.');

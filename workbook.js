@@ -280,24 +280,51 @@ unit(1,'hello-b','1b','In Class',20,'robot',school,
   })))),
   task('talk','Class Robot',(r,p)=>robotSteps(r,p?.sticker)),
   task('spell','Teacher’s Mistakes',teacherQuiz));
-unit(1,'family-a','2a','My Family',22,'grandpa',family,find(family),linkUp(family),
-  exercise('Family Tree',...family.map(w=>tiles('Who’s this?','This|is|my|'+w+'.',w,'Build a reply'))),
-  readTask('His or Her?',...family.map((w,i)=>{
+function familyReviewItems(){
+  return family.map((w,i)=>{
     const male=['daddy','grandpa','brother'].includes(w);
     return gap('___ name is '+['May','Ben','Rose','Jim','Tom','Ann'][i]+'.',male?'His':'Her',[male?'Her':'His'],w,'He → his. She → her.','This is my '+w+'.');
+  });
+}
+// Portrait indices 0–5 follow family, 6 is Lucy.
+const studioObjects=['flag','pen','pencil','tree','rabbit','vest','book','umbrella','lamp','horse'];
+const studioKids=['Lucy','Ben','Mia','Tom','Lily','Sam'];
+const badges=[3,1,0,2,4,1];
+function studioTask(id,name,studio,build){
+  return task(id,name,(r,p)=>build(r,p?.again??!!p?.sticker).map(q=>({...q,studio,again:p?.again??!!p?.sticker})));
+}
+const kinIds=[0,1,2,3,4,5];
+unit(1,'family-a','2a','My Family',22,'family tree',family,
+  studioTask('listen','Family Tree','tree',r=>shuffled(kinIds,r).map(w=>({target:[w],choices:shuffled(kinIds,r)}))),
+  studioTask('pairs','Close Your Eyes!','swap',(r,again)=>[3,3,4,4,5].map(size=>{
+    const before=shuffled(kinIds,r).slice(0,again?Math.min(6,size+2):size);
+    const target=shuffled(before,r).slice(0,2);
+    return {before,target,after:before.map(w=>target.includes(w)?target[1-target.indexOf(w)]:w),choices:shuffled(before,r)};
+  })),
+  studioTask('talk','Family Roles','roles',(r,again)=>[
+    [4,6,5],[5,4,4],[6,0,0],[4,1,1],[5,2,2],[6,3,3],
+    ...(again?[[0,2,0],[0,3,1]]:[[4,5,5],[6,4,4]])
+  ].map(([from,to,w])=>({from,to,target:[w],choices:shuffled([w,w^1,(w+2)%6],r)}))),
+  studioTask('read','Family Stories','stories',r=>[[0,1],[2,3],[4,5],[2,0],[1,3]].map(pair=>{
+    const target=pair.flatMap(w=>[w,w+6]);
+    return {pair,target,choices:shuffled(target,r)};
   })));
-unit(1,'family-b','2b','Colours & Family',24,'grandma',colours,
-  find(colours,'Colour Studio'),
-  exercise('What Colour?',...colours.map(c=>tiles('What colour is it?','It’s|'+c+'.',c,'Build a reply')),
-    ask('It’s red.','What|colour|is|it?','red')),
-  practice('family','Have You Got?',[
-    reply('Have you got a sister?','Yes, I have.',['Yes, I am.','Yes, he has.'],'sister'),
-    reply('Have you got a brother?','No, I haven’t.',['No, I’m not.','No, she hasn’t.'],'sad'),
-    tiles('My family','I’ve|got|a|brother.','brother'),
-    gap('He ___ got a sister.','has',['have','is'],['brother','sister']),
-    gap('You ___ got a pen.','have',['has','are'],'pen'),
-    ask('Yes, I have.','Have|you|got|a|sister?','sister')]),
-  readTask('Read the Labels',...colours.map((c,i)=>sceneQuiz('Find '+c+'.',c,[colours[(i+1)%5],colours[(i+2)%5]]))));
+unit(1,'family-b','2b','Colours & Family',24,'palette',colours,
+  studioTask('listen','Colour Studio','paint',(r,again)=>{
+    const mix=[0,1,3,2,4,1,0,2,3,4];
+    return studioObjects.map((object,i)=>({object,colour:mix[i],reading:i>=5,target:[again?(mix[i]+1+r(4))%5:mix[i]]}));
+  }),
+  studioTask('talk','Favourite Colours','badge',r=>[0,3].flatMap(start=>{
+    const people=shuffled([start,start+1,start+2],r);
+    return [{people,target:people.map(i=>badges[i])},...people.slice(0,2).map(kid=>({kid,target:[badges[kid]]}))];
+  }).concat({own:true,target:[]})),
+  studioTask('family','Family Interview','ask',(r,again)=>[1,4,0].flatMap(kid=>
+    [0,1].map(turn=>({kid,turn,target:[Number(kid===1&&turn===0||kid===4&&turn===1)]})))),
+  studioTask('read','He’s Got or She’s Got?','report',(r,again)=>
+    [[3,0],[4,0],[3,1],[2,0],[0,1],[0,0]].map(([kid,sib],i)=>{
+      const who=again&&(i===3||i===4)?0:[1,3,5].includes(kid)?1:2;
+      return {kid,sib,who,part:again?Math.floor(i/2):-1,target:!again||i<2?[who]:i<4?[Number(who!==0)]:[who,Number(who!==0)]};
+    })));
 const homeBank=homeLanguage();
 unit(2,'1a','1a','My Things',26,'chair',furniture,
   find(furniture),exercise('What’s This?',...homeBank.slice(0,3),
@@ -467,7 +494,7 @@ for(const [i,list] of units.entries()){
 function workbookDeck(t,seed,progress){
   const rand=rng(seed);
   const rows=t.make(rand,progress).map(q=>({...q,label:t.name}));
-  if(rows[0]?.room)return rows;
+  if(rows[0]?.room||rows[0]?.studio)return rows;
   const items=prepare(rows,rand);
   // Keep the examples and baskets in the same order on every screen.
   for(const q of items)if(q.soundGame||q.skill==='beats'||q.skill==='first')q.bank=q.options;

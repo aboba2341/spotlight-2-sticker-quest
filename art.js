@@ -7,7 +7,7 @@ const paintedWords=new Set(`
   book workbook pen pencil bath door window chick shell phone thumb hello goodbye name elephant
   chair radio table tree-house kitchen garden living-room bedroom bathroom plant sofa lamp house balloons present candle
   apple banana biscuit burger chips chocolate ice-cream milk sandwich pizza orange-juice cake party
-  schoolyard robot
+  schoolyard robot family-tree palette
 `.trim().split(/\s+/).map(s=>s.replaceAll('-',' ')));
 const artAliases={fine:'happy',juice:'orange juice'};
 const paintColours={red:'#e52f2c',blue:'#196ad6',green:'#219349',yellow:'#ffdb27',black:'#181818',brown:'#83522f',white:'#fff'};

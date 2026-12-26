@@ -61,7 +61,7 @@ function reviewLanguage(i,r){
   const lesson=(id,taskId)=>units[i].find(u=>u.id===id).tasks.find(t=>t.id===taskId).make(r);
   if(i===1)return [
     from(0,2,3),from(1),from(4,5),from(6,7),from(8,9,12),
-    pick(lesson('family-a','read')),from(11),from(13),from(14,15),from(16,17)
+    pick(familyReviewItems()),from(11),from(13),from(14,15),from(16,17)
   ];
   if(i===2)return [
     from(0),from(1,3),from(4),from(6),

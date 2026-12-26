@@ -72,6 +72,7 @@ function readingPage(){
 }
 function dictionary(){
   if(unitNow?.path==='starter/hello-b')return classroomBook();
+  if(unitNow?.path.startsWith('starter/family-'))return studioBook();
   if(unitNow?.path==='starter/hello-a')return familyWordBook();
   const start=unitNow?.tasks[0];
   const sections=unitNow?[[unitNow.name,...unitNow.words]]:units[n].map(u=>[u.tab+' · '+u.name,...u.words]);
@@ -98,7 +99,7 @@ function workbookPrize(){
     '<div class="gift">'+prize+'</div><h1>'+(done?'Your '+u.prize+'!':'Well done!')+'</h1>'+
     '<p>'+taskNow.name+' · '+deck.length+' / '+deck.length+'</p>'+
     (u?'<p>'+stamps(u)+' / '+u.tasks.length+' stamps</p>':'')+
-    (deck[0].familyMode==='album'?familyAlbum():'')+(chat?friendAlbum():'')+(deck[0].abcGame==='book'?finishedBook():'')+
+    (deck[0].studio?studioPrize():'')+(deck[0].familyMode==='album'?familyAlbum():'')+(chat?friendAlbum():'')+(deck[0].abcGame==='book'?finishedBook():'')+
     '<div class="actions">'+btn('replay',icon('reset')+(chat&&round.meetings?'Meet another friend':'Play again'),'flat')+
     (next?nav(next.path,next.name+icon('go'),'primary'):
       done?nav(albumPath(n),'My stickers'+icon('go'),'primary'):nav(returnPath(),'Keep going'+icon('go'),'primary'))+'</div>'+

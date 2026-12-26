@@ -312,7 +312,7 @@ async function scenario(browser,width,height){
   await tap('.option.glow');await tap('[data-act=next]');
   await p.reload();await p.waitForSelector('.task');
   assert.equal(await p.evaluate(()=>round.step),1);
-  await tap('.brand');await nav('1/1a/listen');await tap('.back');await nav('1/1b');await nav('1/1b/memory');await tap('[data-act=hide]');await tap('[data-act=peek]');await tap('.brand');await nav('starter');await nav('starter/family-a');await nav('starter/family-a/pairs');
+  await tap('.brand');await nav('1/1a/listen');await tap('.back');await nav('1/1b');await nav('1/1b/memory');await tap('[data-act=hide]');await tap('[data-act=peek]');await tap('.brand');await nav('2');await nav('2/5b');await nav('2/5b/pairs');
   await tap('[data-side=a][data-j="0"]');await tap('[data-side=b][data-j="1"]');
   assert.equal(await p.innerText('#notice'),'Try again!');
   await tap('[data-side=b][data-j="0"]');await tap('[data-side=a][data-j="0"]');
@@ -352,6 +352,23 @@ async function scenario(browser,width,height){
       while(question&&steps++<45){
         widthCheck();count++;
         const q=question;
+        if(q.studio){
+          const press=(a,i)=>click('[data-act=stQ'+a+']'+(i==null?'':'[data-j="'+i+'"]'));
+          if(round.work.demo)press('Start');
+          if(q.studio==='swap'){
+            press('Ready');clearTimeout(studioTimer);
+            round.work.curtain=false;round.work.ready=true;drawStudio();
+          }
+          if(!q.own){
+            press('Hint');
+            if(q.studio==='swap'){clearTimeout(studioTimer);round.work.peek=false;drawStudio()}
+          }
+          if(q.studio==='report'&&q.again)q.target.forEach((i,j)=>press('Form',j*10+i));
+          else if(q.studio==='ask'&&q.again)press('Pick',1-q.turn);
+          else (q.own?[3]:q.target).forEach(i=>press('Pick',i));
+          if(!won)press('Check');
+          check(won,'studio round');widthCheck();action('next');continue;
+        }
         if(q.room){
           if(stage.querySelector('[data-act=clsStart]'))action('clsStart');
           const choose=(act,j)=>click('[data-act=cls'+act+'][data-j="'+j+'"]');
