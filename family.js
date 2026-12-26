@@ -57,7 +57,7 @@ function familyLesson(q){
     return meet?'<div>'+txt+relatives[i][2]+'</div>':btn('famModel',txt+icon('sound')+'<span><mark>'+(i?'Her':'His')+'</mark> name is '+name+'.</span>','flat','data-j="'+i+'"');
   });
   return '<div class="row">'+back(unitNow.path,'1a · Hello!')+'</div><section class="paper task fam"><h1>'+q.label+'</h1>'+
-    (meet?'<div class="famHost">'+pictureArt('lucy')+'Lucy</div>'+btn('famDemo',icon('sound')+'Listen','primary'):'<p>Tap a photo and listen.</p>')+
+    (meet?'<div class="famHost">'+familyHost('Lucy')+'Lucy</div>'+btn('famDemo',icon('sound')+'Listen','primary'):'<p>Tap a photo and listen.</p>')+
     '<div class="famFaces">'+faces.join('')+'</div><div id="notice" role="status"></div>'+btn('famStart','Start'+icon('go'),meet?'flat':'primary')+'</section>';
 }
 function familyPrompt(q){
@@ -66,21 +66,39 @@ function familyPrompt(q){
   if(q.index>=4)clips.push([q.speaker,q.reply]);
   return clips;
 }
+function familyHost(name){
+  return '<span class="famAvatar" aria-hidden="true">'+name[0]+
+    '<img alt="" src="'+asset('assets/painted/'+name.toLowerCase()+'.webp')+'"></span>';
+}
+function prepareFamilyBoard(q){
+  const img=stage.querySelector('.famAvatar img');
+  if(img){
+    const show=()=>{if(img.naturalWidth)img.classList.add('loaded')};
+    if(img.complete)show();
+    else img.addEventListener('load',show,{once:true});
+  }
+  if(q.familyMode==='ask'&&round.step===0){
+    const jo=new Image();
+    jo.src=asset('assets/painted/jo.webp');
+  }
+  if(stage.querySelector('.fam .option:disabled'))note('Tap Listen or Hint first.','tip');
+}
 function familyBoard(q){
   const mode=q.familyMode;
-  if(mode==='album')return '<div class="fam"><div class="famSnap">'+familyPhoto(q.child)+'<b>'+q.child+'</b></div>'+
+  if(mode==='album')return '<div class="fam famBuild"><div class="famSnap">'+familyPhoto(q.child)+'<b>'+q.child+'</b></div>'+
     '<p>'+q.speaker+'’s family</p><div id="caption"></div></div>';
   const meet=mode==='meet',ask=mode==='ask';
   const host=mode==='answer'?'Jo':q.speaker;
-  const hostRow='<div class="famHost">'+pictureArt(host.toLowerCase())+host+btn('famListen',icon('sound')+'Listen','primary')+'</div>';
+  const hostRow='<div class="famHost">'+familyHost(host)+host+btn('famListen',icon('sound')+'Listen','primary')+'</div>';
   const prompt=familyPrompt(q).map(x=>x[1]).join(' ');
   const choices=q.bank.map((w,j)=>btn('pick',meet?(q.index===4?pictureArt(w.toLowerCase()):familyPhoto(w))+w:w,'option','data-j="'+j+'"'+(state.muted?'':' disabled'))).join('');
-  return '<div class="fam">'+hostRow+'<div id="famCue" '+(state.muted?'':'hidden')+'>'+prompt+'</div>'+
+  return '<div class="fam '+(meet?'famMeet':'famTags')+'">'+hostRow+'<div id="famCue" '+(state.muted?'':'hidden')+'>'+prompt+'</div>'+
     (meet?'<div class="famFaces">'+choices+'</div>':'<div class="famSnap">'+familyPhoto(q.child)+'<b id="badge">'+(ask?'?':q.child)+'</b></div>'+
     '<div id="gapLine">'+(ask?'What’s ___ name?':'___ name is '+q.child+'.')+'</div><div class="bank">'+choices+'</div>')+'</div>';
 }
 function readyFamily(show){
   if(won||!$('famCue'))return;
+  if(stage.querySelector('.fam .option:disabled'))note('');
   if(show)$('famCue').hidden=false;
   stage.querySelectorAll('.fam .option').forEach(b=>b.disabled=false);
 }
@@ -127,7 +145,7 @@ function checkCaption(q){
   const i=round.line||0;
   if(round.parts?.join(' ')!==q.lines[i].join(' '))return wrong();
   if(i)return win();
-  round.line=1;round.parts=[];save();drawCaption(q);note('✓ '+q.intro,'right');
+  round.line=1;round.parts=[];save();drawCaption(q);note('✓ Now add the name.','right');
   familyPlay([[q.speaker,q.intro]]);
 }
 function familyAction(act,el,j){

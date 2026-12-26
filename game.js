@@ -228,6 +228,7 @@ function render(){
   }
   stage.innerHTML=html;
   if(question?.familyMode==='album')drawCaption(question);
+  else if(question?.familyMode)prepareFamilyBoard(question);
   if(question?.type==='tiles'){
     chosen=round.tiles||[];
     updateTiles();
