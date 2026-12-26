@@ -25,6 +25,25 @@ const url=process.argv[2]||require('url').pathToFileURL(require('path').resolve(
        if(pass)action('replay');
        check(question.again===!!pass,'difficulty');
        const start=JSON.stringify(deck);
+       let treeLayout;
+       const positions=new Map();
+       function checkTree(){
+         const leaves=[...stage.querySelectorAll('.treeGame .leaf')];
+         check(leaves.length===7&&stage.querySelectorAll('.kinCards > *').length===6,'tree slots');
+         check(!stage.querySelector('.treeGame .famPhoto'),'scenic portrait');
+         stage.querySelectorAll('.kinCards > *').forEach((card,index)=>{
+           if(!card.dataset.j)return;
+           const j=card.dataset.j;
+           if(!positions.has(j))positions.set(j,index);
+           check(positions.get(j)===index,'portrait moved');
+         });
+         const layout=leaves.map(el=>{
+           const r=el.getBoundingClientRect();
+           return [r.x,r.y+scrollY,r.width,r.height].join(',');
+         }).join('|');
+         treeLayout??=layout;
+         check(treeLayout===layout,'tree moved');
+       }
        let k=0;
        while(question&&k++<16){
         const q=question;
@@ -32,6 +51,7 @@ const url=process.argv[2]||require('url').pathToFileURL(require('path').resolve(
         if(q.studio){
           const press=(a,i)=>click('[data-act=stQ'+a+']'+(i==null?'':'[data-j="'+i+'"]'));
           if(round.work.demo)press('Start');
+          if(q.studio==='tree')checkTree();
           if(q.studio==='swap'){
             press('Ready');clearTimeout(studioTimer);
             round.work.curtain=false;round.work.ready=true;drawStudio();
@@ -44,6 +64,7 @@ const url=process.argv[2]||require('url').pathToFileURL(require('path').resolve(
           else if(q.studio==='ask'&&q.again)press('Pick',1-q.turn);
           else (q.own?[3]:q.target).forEach(i=>press('Pick',i));
           widthCheck();if(!won)press('Check');
+          if(q.studio==='tree')checkTree();
           check(won,'studio round');widthCheck();action('next');continue;
         }
        }

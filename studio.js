@@ -4,7 +4,7 @@ const kinNames=['May','Dan','Rose','Jim','Ben','Mia','Lucy'];
 function studioPortrait(name){
   return ['Ben','Mia','Lily','Sam'].includes(name)?familyPhoto(name):painted(name.toLowerCase());
 }
-const portraits=i=>studioPortrait(i<4?family[i]:kinNames[i]);
+const portraits=i=>painted(i<4?family[i]:kinNames[i].toLowerCase());
 const child=i=>studioPortrait(studioKids[i])+studioKids[i];
 const studioAudio=['Paint','Brush','Lucy','Lily','Ben','Tom','Mia','Sam','Jo'];
 const studioLines={
@@ -142,12 +142,12 @@ function studioPlay(lines,manual=true){
 }
 function studioSay(role,text,manual=true){studioPlay([[role,text]],manual)}
 function treeView(filled,marks=[],active=false){
-  return '<div class="kinTree">'+[[2,3],[0,1],[4,6,5]].map(row=>stRow(row.map(i=>{
+  return '<div class="kinTree">'+[[2,3],[0,1],[4,6,5]].map(row=>'<div class="branch">'+row.map(i=>{
     const show=filled.includes(i)||i===6;
-    const body=(show?portraits(i):'<b>?</b>')+(show?kinNames[i]:family[i]);
-    const cls='leaf '+(marks.includes(i)?'marked':'');
+    const body=(show?portraits(i):'<b>?</b>')+'<span>'+(show?kinNames[i]:family[i])+'</span>';
+    const cls='leaf'+(marks.includes(i)?' targetLeaf':'');
     return active&&i!==6&&show?stButton('Leaf',i,body,cls):'<span class="'+cls+'">'+body+'</span>';
-  }).join(''))).join('')+'</div>';
+  }).join('')+'</div>').join('')+'</div>';
 }
 function studioBook(){
   const a=unitNow.id==='family-a';
@@ -216,7 +216,10 @@ function studioBoard(q,p,done=false){
       case 'tree':{
         title='Find my family';
         const w=q.target[0],filled=deck.slice(0,round.step+Number(done)).map(x=>x.target[0]);
-        html=listen(phrase(w))+treeView(filled,!q.again||show?[w]:[])+stRow(q.choices.filter(i=>!filled.includes(i)).map(i=>choose(i,portraits(i),h>1&&i===w)).join(''),'strip');
+        const cards=deck[0].choices.map(i=>filled.includes(i)?'<span aria-hidden="true">✓</span>':
+          choose(i,portraits(i),h>1&&i===w)).join('');
+        html='<div class="treeGame">'+treeView(filled,!q.again||show?[w]:[])+
+          '<div class="treeTray">'+listen(phrase(w))+'<div class="kinCards">'+cards+'</div></div></div>';
         break;
       }
       case 'swap':
@@ -233,7 +236,8 @@ function studioBoard(q,p,done=false){
         title='Who is it?';
         html=stRow(view(q.from)+' → '+view(q.to),'faces')+stRow('<strong>'+kinNames[q.from]+': “This is my '+(done?family[q.target[0]]:'…')+'.”</strong>')+
           stRow(q.choices.map(i=>choose(i,family[i],done&&i===q.target[0])).join(''))+
-          (h>1?stRow(kinNames[q.from]+' → my '+family[q.target[0]]):h?treeView(kinIds,[q.from,q.to]):'');
+          (h>1?stRow(kinNames[q.from]+' → my '+family[q.target[0]]):'');
+        if(h===1)html='<div class="treeGame"><div>'+html+'</div>'+treeView(kinIds,[q.from,q.to])+'</div>';
         break;
       case 'stories':
         title='Tell two stories';

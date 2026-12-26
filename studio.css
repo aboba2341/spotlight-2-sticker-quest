@@ -1,13 +1,11 @@
-.studio{text-align:center;--leaf:#e7f8ed}
+.studio{text-align:center;}
 .task.studio{padding:18px 12px 12px}
 .studio h1{margin:6px auto 10px;font-size:clamp(24px,4vw,35px)}
 .studio :is(img,.famPhoto){object-fit:contain;width:68px;height:68px;border-radius:16px;display:block;margin:auto}
-.stRow,.studio .leaf,.studio .friends2 button,.studio .pots button{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.stRow,.studio .friends2 button,.studio .pots button{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .stRow{margin:8px auto}
-.studio .flat,.studio .primary,.studio .leaf,.studio .story button{font-size:18px;min-height:44px;padding:5px 14px;line-height:1.18}
-.studio .leaf{border:2px solid #9acaaf;border-radius:20px;min-width:105px;background:var(--leaf);padding:2px 6px;font-size:16px}
-.studio .leaf :is(img,.famPhoto),.studio .leaf b,.studio .eyes :is(img,.famPhoto){height:45px;width:45px;margin:0;border-radius:50%;background-color:white;line-height:44px}
-.kinTree{background:linear-gradient(#9acaaf,#9acaaf) center/3px 85% no-repeat}
+.studio .flat,.studio .primary,.studio .story button{font-size:18px;min-height:44px;padding:5px 14px;line-height:1.18}
+.studio .eyes :is(img,.famPhoto){height:45px;width:45px;margin:0;border-radius:50%;background-color:white;line-height:44px}
 .studio .marked{background:#def4ff;outline:3px solid #1667b6;outline-offset:1px;border-radius:16px}
 .studio .strip{flex-wrap:nowrap;gap:5px}
 .studio .strip button{padding:4px;min-width:0;flex-direction:column;font-size:14px}
@@ -41,13 +39,11 @@
  .task.studio{padding-top:9px}
  .studio .meter{margin-bottom:5px}
  .studio .stRow{margin:6px auto}
- .studio .leaf :is(img,.famPhoto),.studio .leaf b{width:39px;height:39px;line-height:39px}
 }
 @media(max-width:620px){
  .task.studio{padding:10px 5px}
  .stRow{gap:6px}
  .studio .flat,.studio .primary,.studio .story button{font-size:16px;padding:5px 8px}
- .studio .leaf{min-width:28%;flex-direction:column;gap:1px;font-size:14px}
  .studio i{width:30px;height:30px}
  .studio .faces :is(img,.famPhoto),.studio .friends2 :is(img,.famPhoto){width:52px;height:52px}
  .studio .faces>span{padding:3px}
@@ -62,10 +58,61 @@
 }
 .studio .stRow>.stRow{margin:0}
 .studio .canvas{gap:24px}
-.studio .faces:has(~.kinTree) :is(img,.famPhoto){width:52px;height:52px}
-.studio .leaf:disabled{opacity:1}
 .studio .marked:disabled{opacity:1;border-color:#14845f;background:#d8f6de;outline-color:#14845f}
 .studio .strip button{position:relative}
 .studio .strip button.marked:after{content:"✓";position:absolute;background:#08634e;top:0;right:0;color:white;border-radius:50%;width:20px}
 .studio .wash.empty{position:relative}
 .studio .empty b{position:absolute;right:4px;bottom:4px;border-radius:50%;background:#fff4cd;font-size:28px;width:38px}
+
+/* Each branch has a fixed centre and pitch, independent of its labels. */
+.studio .kinTree{
+  container-type:inline-size;
+  width:min(100%,clamp(300px,calc(100svh - 328px),450px));
+  aspect-ratio:1.08;
+  margin-inline:auto;
+  background:url(assets/studio/oak.webp) center/100% 100% no-repeat;
+  position:relative;
+}
+.kinTree .branch{
+  position:absolute;inset-inline:0;top:7%;
+  display:flex;justify-content:center;gap:5%;
+}
+.kinTree .branch:nth-child(2){top:32%;gap:13%}
+.kinTree .branch:nth-child(3){top:57%;gap:3%}
+.kinTree .leaf{
+  display:grid;justify-items:center;align-content:start;
+  width:26%;padding:0;line-height:1;
+  font-size:clamp(12px,4.2cqw,17px);
+}
+.studio .leaf :is(img,b){
+  display:grid;place-items:center;width:17cqw;height:17cqw;
+  border:clamp(2px,1cqw,5px) solid #efba5d;border-radius:50%;
+  background:white;box-shadow:0 2px 4px #44280866,0 0 0 1px #864d17;
+  font-size:9cqw;color:#866438;margin:0;
+}
+.studio .leaf span{
+  background:#fff6dc;border:1px solid #bd8739;border-radius:2em;
+  box-shadow:0 2px 3px #46200955;
+  margin-top:-1.35cqw;position:relative;padding:.15em .42em;min-width:68%;
+}
+.studio .targetLeaf :is(img,b){
+  border-color:#fff;box-shadow:0 0 0 3px #165cb0,0 0 0 5px white;
+  color:#164f8d;background:#e1f6ff;
+}
+.studio .targetLeaf span{background:#155ca6;color:white;border-color:white}
+.treeGame{display:flex;align-items:center;justify-content:center;gap:4%}
+.treeGame .kinTree{margin:0;flex:none;max-width:49%}
+.treeTray{width:min(46%,330px)}
+.studio .treeTray .stRow{flex-direction:column;min-height:82px;margin:0 0 10px;justify-content:flex-start}
+.kinCards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.studio .kinCards>*{aspect-ratio:1;min-width:0;min-height:0;padding:4%;border-radius:22%}
+.studio .kinCards img{width:100%;height:auto;aspect-ratio:1;border-radius:22%}
+.kinCards>span{display:grid;place-items:center;color:#14745c;background:#ecf7ea;border:2px dashed #a3c8af;font-size:26px}
+@media(max-width:680px){
+  .treeGame{flex-direction:column;gap:8px}
+  .treeGame .kinTree{max-width:100%;width:min(100%,320px)}
+  .treeTray{display:contents}
+  .studio .treeTray .stRow{order:-1;flex-direction:row;min-height:44px;margin:0;justify-content:center;font-size:15px}
+  .kinCards{width:100%;max-width:420px;grid-template-columns:repeat(6,1fr);gap:3px}
+  .studio .kinCards>*{padding:1px}
+}
