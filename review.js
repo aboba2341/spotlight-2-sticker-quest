@@ -1,5 +1,34 @@
 'use strict';
 // Each position in the plan samples one topic. A matching board counts as one answer.
+function warmupReview(r){
+  const pick=items=>items[r(items.length)];
+  const tasks=units[0];
+  const sample=(lesson,id,exclude)=>pick(tasks.find(u=>u.id===lesson).tasks.find(t=>t.id===id).make(r).filter(q=>!exclude||q.spoken!==exclude));
+  const hi=firstLanguage();
+  const [listen,read,spell]=shuffled(['a','b','c'],r);
+  const heard=sample(listen,'listen'),written=sample(read,'words'),gap=sample(spell,'spell');
+  const sound=sample('d','sounds'),blend=sample('e','spell');
+  const voice=sample('e','sounds',blend.spoken);
+  const train=sample('f','set3');
+  const letters=shuffled(alphabet,r).slice(0,3);
+  return [
+    pick([hi[0],reply('Goodbye!','Bye!',['Hello!','I’m Ben.'])]),
+    {...pick([hi[1],hi[2]]),listen:true,title:'Listen and reply'},
+    {...picture(heard.spoken,heard.options,r),listen:true,title:'Listen and choose'},
+    word(written.spoken,written.options,r),
+    {type:'choice',title:'Find the letter',spell:true,visual:gap.spoken,spoken:gap.spoken,
+      answer:gap.answer,options:gap.options,clue:gap.spoken.replace(gap.answer,'_')},
+    {type:'choice',title:'Which sound?',listen:true,clue:sound.spoken,spoken:sound.spoken,
+      answer:sound.answer,options:sound.options,tip:sound.spoken},
+    {type:'choice',title:'Find two letters',spell:true,visual:blend.spoken,spoken:blend.spoken,
+      answer:blend.answer,options:blend.options,clue:blend.spoken.replace(blend.answer,'__')},
+    {type:'choice',title:'Match the first sound',listen:true,clue:voice.spoken,spoken:voice.spoken,
+      answer:soundKeys[voice.answer],options:['three','this'],tip:'Like '+soundKeys[voice.answer]},
+    pairs(letters.map(c=>[c.toUpperCase(),c]),'Big and small letters'),
+    {type:'choice',title:'Fix the train',run:train.run,gaps:train.gaps,answer:train.answer,
+      options:train.options,tip:train.run.join(' · ')}
+  ];
+}
 function reviewVocabulary(i,r){
   const take=list=>shuffled(list,r);
   const result=[];
@@ -9,14 +38,11 @@ function reviewVocabulary(i,r){
       if(format==='p'){result.push(pairs(pool.splice(0,3)));continue;}
       const w=pool.shift();
       if(format==='w')result.push(word(w,words,r));
-      if(format==='s')result.push(letter(w,r,i===0?(w==='box'?2:0):undefined));
+      if(format==='s')result.push(letter(w,r));
       if(format==='l')result.push({...picture(w,words,r,phrase(w)),listen:true,title:'Listen and choose'});
     }
   }
-  if(i===0){
-    for(const start of [0,8,17])group(abc.slice(start,start===0?8:start===8?17:26),'lws');
-    result.push(pairs(take(alphabet).slice(0,3).map(c=>[c.toUpperCase(),c]),'Big and small letters'));
-  }else if(i===1){
+  if(i===1){
     group(school,'lws');group(family,'plws');group(colours,'lws',w=>'Find '+w+'.');
   }else if(i===2){
     group(furniture,'lws',w=>'I can see a '+w+'.');group(rooms,'lws');group(['bath','door','window'],'p');
@@ -33,13 +59,6 @@ function reviewLanguage(i,r){
   const bank=[firstLanguage,starterLanguage,homeLanguage,birthdayLanguage][i]();
   const from=(...indices)=>pick(indices.map(j=>bank[j]));
   const lesson=(id,taskId)=>units[i].find(u=>u.id===id).tasks.find(t=>t.id===taskId).make(r);
-  if(i===0){
-    const hearing=[['ship','sheep','shell'],['chick','cheese','chips'],['phone','photo','thumb']];
-    return [...bank.slice(0,3),reply('Goodbye!','Bye!',['Hello!','I’m Ben.']),
-      ...bank.slice(4,8),...shuffled(hearing,r).slice(0,2).map(pool=>({
-        ...picture(pick(pool),pool,r),title:'Listen and choose',listen:true
-      }))];
-  }
   if(i===1)return [
     from(0,2,3),from(1),from(4,5),from(6,7),from(8,9,12),
     pick(lesson('family-a','read')),from(11),from(13),from(14,15),from(16,17)
@@ -54,20 +73,22 @@ function reviewLanguage(i,r){
 }
 function examDeck(i,part,seed){
   const r=rng(seed);
-  const items=part==='vocabulary'?reviewVocabulary(i,r):reviewLanguage(i,r);
+  const items=i===0?warmupReview(r):part==='vocabulary'?reviewVocabulary(i,r):reviewLanguage(i,r);
   return prepare(shuffled(items,r),r);
 }
 
 const passMark=8;
-const partName=(i,part)=>i===0?(part==='vocabulary'?'Letters & Words':'Sounds & Speaking'):
-  (part==='vocabulary'?'Vocabulary':'Grammar');
+const examParts=i=>i===0?['test']:modes;
+const partName=(i,part)=>i===0?'Now I Know!':(part==='vocabulary'?'Vocabulary':'Grammar');
 const examKey=(i,part)=>key(i,'review')+'/'+part;
 const unlocked=i=>units[i].every(complete);
-const goldEarned=i=>unlocked(i)&&modes.every(part=>state[examKey(i,part)]?.best>=passMark);
+// Old two-part scores still qualify for a previously awarded star.
+const goldEarned=i=>unlocked(i)&&(examParts(i).every(part=>state[examKey(i,part)]?.best>=passMark)||
+  (i===0&&modes.every(part=>state[examKey(0,part)]?.best>=passMark)));
 const scoreOf=record=>record.answers.filter(a=>a.correct).length;
 const lockIcon='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0110 0v3M12 15v2"/></svg>';
-function reviewLink(i){
-  return unlocked(i)?nav(key(i,'review'),(goldEarned(i)?star:'')+'Now I Know!'+icon('go'),'primary'):
+function reviewLink(i,showStar=true){
+  return unlocked(i)?nav(key(i,'review'),(showStar&&goldEarned(i)?star:'')+'Now I Know!'+icon('go'),'primary'):
     btn('locked',lockIcon+'Now I Know! <small>'+collected(i)+' / '+units[i].length+' stickers</small>','flat locked','disabled');
 }
 function examMenu(){
@@ -76,14 +97,15 @@ function examMenu(){
   if(missing)return row+'<section class="paper prize"><h1>Now I Know!</h1><p>Collect all '+units[n].length+' stickers first.</p>'+
     '<div class="actions">'+reviewLink(n)+nav(missing.path,'Lesson '+missing.tab+icon('go'),'primary')+'</div></section>';
   return row+'<section class="paper exam-menu"><span class="tag">'+pages[n].name+'</span><h1>Now I Know!</h1>'+
-    '<p>10 questions in each part. One try per question.</p>'+
-    '<div class="exam-goal">'+star+(goldEarned(n)?'Gold sticker earned!':'Score 8 / 10 in both parts for gold.')+'</div>'+
-    modes.map((part,j)=>{
+    '<p>One try per question. See your score at the end.</p>'+
+    '<div class="exam-goal">'+star+(goldEarned(n)?'Gold sticker earned!':n===0?'Score 8 / 10 for gold.':'Score 8 / 10 in both parts for gold.')+'</div>'+
+    examParts(n).map((part,j)=>{
       const path=examKey(n,part),record=state[path],step=record?.step||0;
       const done=step===10,passed=record?.best>=passMark;
       const score=done?(passed?'':'Try for 8! · ')+'Score '+scoreOf(record)+' / 10':step?'Question '+(step+1)+' / 10':'10 questions';
       const best=record?.best!=null&&(!done||record.best!==scoreOf(record))?' · Best '+record.best+' / 10':'';
-      return '<div class="exam-part"><div><h2>'+(j+1)+'. '+partName(n,part)+(passed?' ✓':'')+'</h2><p>'+score+best+'</p></div>'+
+      const heading=n===0?score:(j+1)+'. '+partName(n,part)+(passed?' ✓':'');
+      return '<div class="exam-part"><div><h2>'+heading+'</h2><p>'+(n===0?best.replace(/^ · /,''):score+best)+'</p></div>'+
         '<div class="exam-buttons">'+(done&&scoreOf(record)<10?nav(path+'/mistakes','My mistakes','flat'):'')+
         (done?btn('retake',icon('reset')+'Try again',passed?'flat':'primary','data-part="'+part+'"'):
           nav(path,(step?'Continue':'Start')+icon('go'),'primary'))+'</div></div>';
@@ -96,7 +118,7 @@ function startExam(part){
   save();
 }
 function examPage(part,practice){
-  if(!unlocked(n)||!modes.includes(part))return examMenu();
+  if(!unlocked(n)||!examParts(n).includes(part))return examMenu();
   const k=examKey(n,part);
   if(!state[k]&&!practice)startExam(part);
   const record=state[k];
@@ -142,6 +164,7 @@ function submitExam(){
     if(!Number.isInteger(round.pick))return;
     correct=q.bank[round.pick]===q.answer;
   }
+  won=true;
   const submitted=q.type==='pairs'?round.matches:q.type==='tiles'?chosen:[round.pick];
   round.answers.push({correct,submitted});
   delete round.pick;delete round.matches;delete round.tiles;

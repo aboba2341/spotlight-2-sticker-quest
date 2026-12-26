@@ -44,7 +44,7 @@ function collection(){
     list.map((u,j)=>btn('nav',prizeArt(n,u)+'<b>'+u.tab+(complete(u)?' ✓':'')+'</b>',
       'collect slot'+j+(complete(u)?' got':''),'data-path="'+u.path+'" aria-label="'+u.name+', '+u.prize+(complete(u)?', collected':'')+'"')).join('')+'</div>'+
     '<div class="medal">'+(goldEarned(n)?star+'Gold sticker earned!':'For gold, finish all lessons and Now I Know!')+'</div>'+
-    '<div class="actions">'+reviewLink(n)+'</div>';
+    '<div class="actions">'+reviewLink(n,false)+'</div>';
 }
 function taskLink(t,index){
   const r=state[t.path],done=r?.sticker,progress=r?.step||0;

@@ -19,7 +19,7 @@ const icons={
 };
 const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
 const asset=path=>window.questMedia?.[path]||path;
-const star='<img width="34" height="34" src="'+asset('assets/painted/star.webp')+'"  alt="">';
+const star='<img class="goldStar" width="34" height="34" src="'+asset('assets/painted/star.webp')+'"  alt="">';
 const scene=n=>'<span class="scene page'+n+'" aria-hidden="true"></span>';
 const key=(n,m)=>pages[n].id+'/'+m;
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(state));}catch{}};
@@ -101,7 +101,11 @@ function speak(text,manual=false,after,source,speaker=source?.dataset.speaker,cl
   }
   const word=text.toLowerCase();
   const hi=unitNow?.path==='warmup/hello'?hiClip(text,speaker):null;
-  const clip=clipOverride||hi||alphabetClip(word)||letterClip(word)||phonicsClip(word)||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
+  const reviewAudio=examPart&&n===0?(hiClip(text)||
+    (abc.includes(word)?'assets/letters/'+word+'.mp3':
+    [...shch,...thph,...thGroups.flat()].includes(word)?'assets/phonics/'+word+'.mp3':
+    alphabet.includes(word)?'assets/alphabet/'+word+'.mp3':null)):null;
+  const clip=clipOverride||reviewAudio||hi||alphabetClip(word)||letterClip(word)||phonicsClip(word)||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
     recordings[text]?'assets/voice/'+recordings[text]+'.mp3':null);
   if(clip){
     player=new Audio(asset(clip));
@@ -162,12 +166,13 @@ function activity() {
     const sound=testing&&!q.clue?'':btn('hear',icon('sound')+(q.listen?'Listen':''),q.listen?'primary':'round','aria-label="Listen"');
     const intro=q.intro?'<p>'+q.intro+'</p>':'';
     board=intro+'<div class="clue">'+visual+(q.listen?sound+clue:clue+sound)+'</div>';
+    if(q.run)board='<div class="abcTask">'+trainBoard(q)+'</div>';
     if(q.cards)board='<div id="memory">'+memoryBoard(q,false)+'</div>';
     if(q.compare)board+='<div class="examples">'+q.bank.map(w=>btn('read',icon('sound')+w,'flat','data-word="'+w+'"')).join('')+'</div>';
     if(q.type==='tiles') board+='<div id="answer" class="answer"></div>';
     board+='<div class="bank '+q.type+'" '+(q.cards?'hidden':'')+'>'+q.bank.map((item,j)=>btn('pick',q.type==='picture'?pictureArt(item):item,'option '+(q.type==='picture'?'card':''),'data-j="'+j+'"')).join('')+'</div>';
   }
-  const controls=testing?btn('check','Check'+icon('go'),'primary','disabled'):
+  const controls=testing?btn('check',(round.step+1===deck.length?'Finish':'Next')+icon('go'),'primary','disabled'):
     btn('hint',icon('hint')+'Hint','flat')+(q.type==='tiles'?btn('check','Check '+icon('check'),'primary','disabled'):'');
   return '<div class="row">'+back(returnPath(),examPart?'Now I Know!':unitNow?unitNow.tab+' · '+unitNow.name:pages[n].name)+'<strong class="counter" id="counter">'+(round.step+1)+' / '+deck.length+'</strong></div>'+
     '<section class="paper task'+(q.exchange?' conversation':'')+'"><div class="meter"><div id="fill" style="width:'+100*round.step/deck.length+'%"></div></div>'+
@@ -386,7 +391,7 @@ document.addEventListener('click',e=>{
     case 'pair':pair(el,+j);break;
     case 'undo':if(!won){chosen.splice(+pos,1);note('');updateTiles();}break;
     case 'retake':
-      if(unlocked(n)&&modes.includes(el.dataset.part)){
+      if(unlocked(n)&&examParts(n).includes(el.dataset.part)){
         startExam(el.dataset.part);route(examKey(n,el.dataset.part));
       }
       break;

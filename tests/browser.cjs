@@ -260,7 +260,7 @@ async function scenario(browser,width,height){
       open(page.id+'/portfolio');
       check(!stage.querySelector('.project,.practice-menu'),'old menu');
       state[page.id+'/review']={sticker:true,step:7,seed:123};
-      for(const suffix of ['review','review/grammar','review/vocabulary','review/grammar/mistakes',...modes]){
+      for(const suffix of ['review','review/test','review/test/mistakes','review/grammar','review/vocabulary','review/grammar/mistakes',...modes]){
         open(page.id+'/'+suffix);
         check(!question&&stage.querySelector('.locked:disabled'),'unlocked too early');
       }
@@ -332,19 +332,29 @@ async function scenario(browser,width,height){
       open(albumPath(i));check(stage.querySelectorAll('.got').length===units[i].length,'stickers');
       check(!goldEarned(i),'legacy score gave gold');
       const hub=key(i,'review');
-      for(const [part,score] of [['grammar',7],['vocabulary',8],['grammar',8]]){
+      if(i===0){
+        for(const old of modes){
+          state[examKey(i,old)]={best:8};
+          open(hub+'/'+old);check(stage.querySelectorAll('.exam-part').length===1,'old menu');
+        }
+        check(goldEarned(i),'lost existing gold');
+        for(const old of modes)delete state[examKey(i,old)];
+      }
+      const attempts=i===0?[['test',7],['test',8]]:[['grammar',7],['vocabulary',8],['grammar',8]];
+      for(const [part,score] of attempts){
         open(hub);
         const path=examKey(i,part);
         if(state[path])click('[data-act=retake][data-part="'+part+'"]');
         open(path);
         for(let j=0;j<10;j++){
           check(round.step===j&&!won&&!stage.querySelector('[data-act=hint],[data-act=reveal]'),'test controls');
+          check(stage.querySelector('[data-act=check]').textContent===(j===9?'Finish':'Next'),'navigation label');
           if(j===3)render();
           answer(j<score);widthCheck();
         }
         open(hub);
         check(state[path].best===score,'wrong mark');
-        check(goldEarned(i)===(part==='grammar'&&score===8),'gold threshold');
+        check(goldEarned(i)===(part!=='vocabulary'&&score===8),'gold threshold');
         open(path+'/mistakes');
         for(let j=score;j<10;j++){
           check(stage.querySelector('.previous'),'missing prior answer');action('hint');answer(true);check(won,'mistake correction');action('next');

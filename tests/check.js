@@ -200,11 +200,17 @@ for(const [url,{task}] of activityIndex){
 console.log(activityIndex.size,'new activities,',steps,'steps,',Object.keys(recordings).length,'new recordings. 200 seeds OK.');
 
 const {examDeck}=vm.runInNewContext(['course','workbook','review'].map(f=>fs.readFileSync(path.join(root,f+'.js'),'utf8')).join('\n')+';({examDeck})');
-for(let i=0;i<4;i++)for(const part of ['vocabulary','grammar']){
+for(let i=0;i<4;i++)for(const part of (i===0?['test']:['vocabulary','grammar'])){
   const versions=new Set();
   for(let seed=0;seed<200;seed++){
     const deck=examDeck(i,part,seed*998917);
     assert.equal(deck.length,10);
+    if(i===0){
+      assert.equal(new Set(deck.map(q=>q.title)).size,10);
+      assert.equal(deck.filter(q=>q.listen&&q.type==='picture').length,1);
+      assert.equal(deck.filter(q=>q.run).length,1);
+      assert.equal(deck.filter(q=>q.type==='pairs').length,1);
+    }
     versions.add(JSON.stringify(deck));
     for(const q of deck){
       assert(recorded(q.spoken),q.spoken);
@@ -223,4 +229,4 @@ for(let i=0;i<4;i++)for(const part of ['vocabulary','grammar']){
   }
   assert.equal(versions.size,200);
 }
-console.log('4 reviews × 2 parts × 10 questions, 200 seeds OK.');
+console.log('1 warm-up + 3 two-part reviews × 10 questions, 200 seeds OK.');
