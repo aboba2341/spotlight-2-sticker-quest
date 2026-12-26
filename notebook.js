@@ -71,6 +71,7 @@ function readingPage(){
     '<section class="paper shelf">'+extrasByPage[n].map((t,j)=>taskLink(t,j+1,n===0?tips[j]:'')).join('')+'</section>'+(n===0?'':bonus());
 }
 function dictionary(){
+  if(unitNow?.path==='starter/hello-b')return classroomBook();
   if(unitNow?.path==='starter/hello-a')return familyWordBook();
   const start=unitNow?.tasks[0];
   const sections=unitNow?[[unitNow.name,...unitNow.words]]:units[n].map(u=>[u.tab+' · '+u.name,...u.words]);

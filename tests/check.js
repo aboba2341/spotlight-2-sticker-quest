@@ -211,6 +211,30 @@ for(const t of units[1][0].tasks){
     }
   }
 }
+for(let i=0;i<15;i++)assert(fs.statSync(path.join(root,'assets/classroom',i+'.mp3')).size>2000);
+for(const t of units[1][1].tasks)for(const sticker of [false,true])for(let seed=0;seed<200;seed++){
+  const qs=workbookDeck(t,seed*998917,{sticker});
+  assert.equal(qs.length,({listen:6,memory:4,talk:8,spell:6})[t.id]);
+  if(t.id==='listen'){
+    assert.equal(new Set(qs.map(q=>[...q.items].sort().join(' '))).size,6);
+    qs.forEach((q,i)=>assert.equal(new Set(q.items).size,sticker&&i>=2?3:2));
+  }else if(t.id==='talk'){
+    let pose=0;
+    qs.forEach((q,i)=>{
+      assert.equal(q.start,pose);assert.equal(q.reading,i>=4);
+      assert.equal(q.sequence.length,sticker?2:1);
+      for(const j of q.sequence){
+        const next=[pose|1,pose&2,pose|2,pose&1][j];
+        assert.notEqual(next,pose);pose=next;
+      }
+    });
+    for(const group of [qs.slice(0,4),qs.slice(4)])assert.equal(new Set(group.flatMap(q=>q.sequence)).size,4);
+  }else if(t.id==='spell'){
+    assert.equal(qs.filter(q=>q.item===q.said).length,3);
+    assert.equal(new Set(qs.map(q=>q.item)).size,4);
+    qs.forEach(q=>assert(q.choices.includes(q.item)));
+  }else qs.forEach(q=>assert(q.long.includes(q.short)&&q.pieces.includes(q.long.replace(q.short,''))));
+}
 let steps=0;
 for(const [url,{task}] of activityIndex){
   assert.equal(url,task.path);
@@ -228,6 +252,7 @@ for(const [url,{task}] of activityIndex){
       }
     }
     for(const q of deck){
+      if(q.room)continue;
       assert(recorded(q.spoken),q.spoken);
       if(!q.spell)assert(recorded(q.clue),q.clue);
       if(q.type==='pairs'){
@@ -262,6 +287,7 @@ for(let i=0;i<4;i++)for(const part of (i===0?['test']:['vocabulary','grammar']))
     }
     versions.add(JSON.stringify(deck));
     for(const q of deck){
+      if(q.room)continue;
       assert(recorded(q.spoken),q.spoken);
       if(!q.spell)assert(recorded(q.clue),q.clue);
       if(q.type==='pairs'){

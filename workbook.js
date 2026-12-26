@@ -235,9 +235,51 @@ unit(1,'hello-a','1a','Hello!',18,'brother',['brother','sister','hello','name'],
   task('talk','Name Tags',r=>[...shuffled([0,1,2],r).map(i=>familyRound(i,'ask')),
     ...shuffled([3,0,1],r).map(i=>familyRound(i,'answer'))]),
   task('read','My Family Album',(r,p)=>[0,1,2,3].map(i=>albumPage(i,r,p?.sticker))));
-unit(1,'hello-b','1b','In Class',20,'sister',school,
-  find(school),memory(school),exercise('Class Robot',...classPhrases(),tiles('Time to read!','Open|your|books!','book'),
-    tiles('Time to go!','Close|your|books!','book')),spell(school));
+const commands=['Stand up!','Sit down!','Open your books!','Close your books!'];
+// Low bit: standing. High bit: open book.
+function robotAfter(state,action){
+  return [state|1,state&2,state|2,state&1][action];
+}
+function robotSteps(r,again){
+  let pose=0;
+  const result=[];
+  for(const reading of [false,true]){
+    // Each block changes both properties twice, restoring its starting pose.
+    for(let block=0;block<(again?2:1);block++){
+      const axes=shuffled([1,2],r);
+      const order=again?[...axes,...shuffled([1,2],r)]:[...axes,...(r(2)?axes:axes.reverse())];
+      while(order.length){
+        const start=pose;
+        const sequence=order.splice(0,again?2:1).map(axis=>{
+          const action=(axis===2?2:0)+(pose&axis?1:0);
+          pose=robotAfter(pose,action);
+          return action;
+        });
+        result.push({room:'robot',start,sequence,reading});
+      }
+    }
+  }
+  return result;
+}
+function packLists(r,again){
+  const pairs=[[0,2],[1,3],[0,1],[2,3],[1,2],[0,3]];
+  const triples=shuffled(school.map((_,i)=>school.filter((w,j)=>j!==i)),r);
+  return shuffled(pairs,r).map((pair,i)=>({room:'bag',items:again&&i>=2?shuffled(triples[i-2],r):pair.map(j=>school[j]),desk:shuffled(school,r)}));
+}
+function teacherQuiz(r){
+  // Show every object, with three true statements and three different slips.
+  const order=shuffled(school,r);
+  return shuffled([order.slice(0,3),order.slice(1)].flatMap((group,i)=>group.map(item=>({
+    room:'teacher',item,said:i?school[school.indexOf(item)^1]:item,choices:shuffled(choose(item,school,r),r)
+  }))),r);
+}
+unit(1,'hello-b','1b','In Class',20,'robot',school,
+  task('listen','Pack My Bag',(r,p)=>packLists(r,p?.sticker)),
+  task('memory','Word Detective',r=>[false,true].flatMap(build=>[0,2].map(i=>({
+    room:'word',build,short:school[i],long:school[i+1],pieces:shuffled(['cil','work'],r)
+  })))),
+  task('talk','Class Robot',(r,p)=>robotSteps(r,p?.sticker)),
+  task('spell','Teacher’s Mistakes',teacherQuiz));
 unit(1,'family-a','2a','My Family',22,'grandpa',family,find(family),linkUp(family),
   exercise('Family Tree',...family.map(w=>tiles('Who’s this?','This|is|my|'+w+'.',w,'Build a reply'))),
   readTask('His or Her?',...family.map((w,i)=>{
@@ -424,7 +466,9 @@ for(const [i,list] of units.entries()){
 }
 function workbookDeck(t,seed,progress){
   const rand=rng(seed);
-  const items=prepare(t.make(rand,progress).map(q=>({...q,label:t.name})),rand);
+  const rows=t.make(rand,progress).map(q=>({...q,label:t.name}));
+  if(rows[0]?.room)return rows;
+  const items=prepare(rows,rand);
   // Keep the examples and baskets in the same order on every screen.
   for(const q of items)if(q.soundGame||q.skill==='beats'||q.skill==='first')q.bank=q.options;
   for(const q of items)if(q.skill==='trail'&&q.bank[0]===q.words[0]&&q.bank[1]===q.words[1]){

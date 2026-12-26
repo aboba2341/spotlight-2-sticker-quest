@@ -352,6 +352,26 @@ async function scenario(browser,width,height){
       while(question&&steps++<45){
         widthCheck();count++;
         const q=question;
+        if(q.room){
+          if(stage.querySelector('[data-act=clsStart]'))action('clsStart');
+          const choose=(act,j)=>click('[data-act=cls'+act+'][data-j="'+j+'"]');
+          action('clsHint');
+          if(q.room==='bag'){
+            const pack=w=>choose('Pack',q.desk.indexOf(w));
+            pack(q.items[0]);pack(q.desk.find(w=>!q.items.includes(w)));action('clsCheck');
+            check(!won&&round.roomProgress.fixed.length===1,'partial score');
+            render();pack(q.items[1]);action('clsCheck');
+          }else if(q.room==='robot'){
+            choose('Move',(q.sequence[0]+1)%4);check(!won,'wrong command');
+            choose('Move',q.sequence[0]);
+          }else if(q.room==='teacher'){
+            choose('Judge',Number(q.item===q.said));check(!won,'bad judgement');
+            choose('Judge',Number(q.item!==q.said));
+            if(!won){render();choose('Fix',q.choices.indexOf(q.item))}
+          }else if(q.build)choose('Piece',q.pieces.indexOf(q.long.replace(q.short,'')));
+          else for(let i=0;i<q.short.length;i++)choose('Letter',q.long.indexOf(q.short)+i);
+          check(won,'classroom round');widthCheck();action('next');continue;
+        }
         if(q.letterLesson&&q.spell&&q.spoken==='box'){
           check(stage.querySelector('.gapWord').textContent==='bo?','box gap');
           action('hint');check(stage.querySelector('#notice mark').textContent==='x','box hint');

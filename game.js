@@ -38,6 +38,7 @@ migratePhonics();
 migrateAlphabet();
 migrateReading();
 migrateFamily();
+migrateClassroom();
 let unitNow,taskNow;
 let n=-1,deck=[],round,question,won=false,chosen=[],solved=[],selection=null;
 const route=hash=>{if(location.hash.slice(1)===hash)render();else location.hash=hash;};
@@ -147,6 +148,7 @@ function showMemory(hidden){
   (hidden?stage.querySelector('.option'):$('memory').querySelector('button')).focus({preventScroll:true});
 }
 function activity() {
+  if(question.room)return classroomPage(question);
   if(question.abcGame)return alphabetPage(question);
   if(question.soundGame)return soundPage(question);
   if(question.letterLesson)return letterPage(question);
@@ -187,6 +189,7 @@ function activity() {
 }
 function render(){
   clearTimeout(letterTimer);
+  clearTimeout(robotTimer);
   stopSound();
   const path=location.hash.slice(1);
   const [id,kind,part]=path.split('/');
@@ -215,6 +218,7 @@ function render(){
     const k=taskNow.path;
     if(!state[k]||typeof state[k].seed!=='number')state[k]={step:0,seed:Date.now()>>>0};
     round=state[k];
+    if(unitNow?.path==='starter/hello-b')round.classVersion=1;
     if(unitNow?.path==='starter/hello-a')round.familyVersion=1;
     if(!unitNow&&n===0)round.readingVersion=1;
     if(unitNow?.letterRange)round.lettersVersion=1;
@@ -227,6 +231,7 @@ function render(){
     save();
   }
   stage.innerHTML=html;
+  if(question?.room&&$('roomBoard'))updateRoom(question);
   if(question?.familyMode==='album')drawCaption(question);
   else if(question?.familyMode)prepareFamilyBoard(question);
   if(question?.type==='tiles'){
@@ -252,7 +257,8 @@ function note(text,kind=''){
 function win(){
   if(won)return;
   won=true;
-  if(question.abcGame)finishAlphabet(question);
+  if(question.room)finishClassroom(question);
+  else if(question.abcGame)finishAlphabet(question);
   else if(question.soundGame)finishSound(question);
   else if(question.letterLesson)finishLetter(question);
   else if(question.cards)$('memory').innerHTML='<div class="memory">'+pictureArt(question.cards)+'</div>';
@@ -275,9 +281,9 @@ function win(){
   if(question.familyMode)finishFamily(question);
   else if(question.skill)readingHelp(question,true);
   else if(question.exchange)finishExchange();
-  else if(!question.abcGame&&!question.letterLesson&&!question.soundGame)note(answer?'✓ '+answer:'✓ Great work!','right');
+  else if(!question.room&&!question.abcGame&&!question.letterLesson&&!question.soundGame)note(answer?'✓ '+answer:'✓ Great work!','right');
   $('controls').innerHTML=btn('next',(last?'Finish':'Next')+icon('go'),'primary pulse');
-  if(!question.exchange&&!question.abcGame&&!question.skill&&!question.familyMode){if(answer)speak(answer);else chime();}
+  if(!question.exchange&&!question.abcGame&&!question.skill&&!question.familyMode&&!question.room){if(answer)speak(answer);else chime();}
   $('controls').firstElementChild.focus({preventScroll:true});
   $('controls').scrollIntoView({block:'nearest'});
 }
@@ -377,6 +383,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('button[data-act]');
   if(!el||el.disabled)return;
   const {act,path,word,j,pos}=el.dataset;
+  if(act.startsWith('cls'))return classroomAction(act,el,+j);
   if(act.startsWith('fam'))return familyAction(act,el,+j);
   switch(act){
     case 'home':route('');break;
@@ -389,6 +396,7 @@ document.addEventListener('click',e=>{
       if(question?.soundGame&&!won)updateSoundText();
       if(state.muted&&question?.skill&&question.skill!=='trail')enableReading(question);
       if(state.muted&&question?.familyMode)readyFamily(true);
+      if(state.muted&&question?.room&&!won&&$('roomBoard'))showClassText(question);
       if(!state.muted)chime();
       topbar.querySelector('[data-act=sound]').focus({preventScroll:true});break;
     case 'copy':
@@ -425,7 +433,7 @@ document.addEventListener('click',e=>{
     case 'abcPlay':playABC(el.dataset.words.split(' '),true);break;
     case 'replay':
       if(deck[0]?.abcGame==='twins')round.fourPairs=true;
-      delete round.line;delete round.parts;delete round.filled;delete round.firstQuestion;delete round.tiles;delete round.solved;round.step=0;round.seed=Date.now()>>>0;save();render();break;
+      delete round.roomProgress;delete round.line;delete round.parts;delete round.filled;delete round.firstQuestion;delete round.tiles;delete round.solved;round.step=0;round.seed=Date.now()>>>0;save();render();break;
   }
 });
 window.addEventListener('hashchange',render);
