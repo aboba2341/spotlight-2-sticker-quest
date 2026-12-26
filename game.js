@@ -18,7 +18,7 @@ const icons={
   play:'<path d="M6 4v16l14-8z" fill="currentColor"/>'
 };
 const icon=k=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
-const asset=path=>window.questMedia?.[path]||path;
+const asset=path=>window.questMedia?.[path.split('?')[0]]||path;
 const star='<img class="goldStar" width="34" height="34" src="'+asset('assets/painted/star.webp')+'"  alt="">';
 const scene=n=>'<span class="scene page'+n+'" aria-hidden="true"></span>';
 const key=(n,m)=>pages[n].id+'/'+m;
@@ -93,8 +93,13 @@ function speak(text,manual=false,after,source,speaker=source?.dataset.speaker,cl
     }
     ended();
   }
+  const recordedOnly=unitNow?.path.startsWith('starter/family-');
   function systemVoice(){
     if(ticket!==serial)return;
+    if(recordedOnly){
+      if(!won&&$('notice'))note(text,'tip');
+      return ended();
+    }
     if(!('speechSynthesis' in window))return noVoice();
     const u=new SpeechSynthesisUtterance(text.replaceAll('___',', … ,'));
     u.lang='en-GB';u.rate=.8;
@@ -109,7 +114,7 @@ function speak(text,manual=false,after,source,speaker=source?.dataset.speaker,cl
     (abc.includes(word)?'assets/letters/'+word+'.mp3':
     [...shch,...thph,...thGroups.flat()].includes(word)?'assets/phonics/'+word+'.mp3':
     alphabet.includes(word)?'assets/alphabet/'+word+'.mp3':null)):null;
-  const clip=clipOverride||reviewAudio||hi||alphabetClip(word)||letterClip(word)||phonicsClip(word)||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
+  const clip=recordedOnly?clipOverride:clipOverride||reviewAudio||hi||alphabetClip(word)||letterClip(word)||phonicsClip(word)||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
     recordings[text]?'assets/voice/'+recordings[text]+'.mp3':null);
   if(clip){
     player=new Audio(asset(clip));

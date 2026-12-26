@@ -120,6 +120,42 @@ const url=process.argv[2]||require('url').pathToFileURL(require('path').resolve(
  await open('b/family');await p.click('[data-act=sound]');await tap('Listen');
  await p.waitForFunction(()=>player?.readyState>=2);
  assert(await p.evaluate(()=>player.src===new URL(asset('assets/studio/Jo-0.mp3'),location.href).href));
+ // Every spoken line in the studio must resolve to a recording, even on replay.
+ await open('a/talk');
+ const voices=await p.evaluate(async()=>{
+   const events=[];
+   const rawPlay=HTMLMediaElement.prototype.play,rawSay=speechSynthesis.speak;
+   speechSynthesis.speak=()=>events.push('system');
+   HTMLMediaElement.prototype.play=function(){
+     events.push(this.src);
+     return Promise.reject(new Error('simulate audio failure'));
+   };
+   try{
+     state.muted=false;
+     document.querySelector('[data-act=stQPick][data-j="'+question.target[0]+'"]').click();
+     await new Promise(resolve=>setTimeout(resolve,10));
+     const ben=events[0]===new URL(asset('assets/studio/Ben-3.mp3?v=2'),location.href).href;
+     speak('Test missing file',true);
+     const clips=studioObjects.map(w=>studioClip('Kin',w));
+     for(const kid of [1,3,5]){
+       const role=studioKids[kid];
+       if(!studioClip(role,colourLine(badges[kid])).includes('/'+role+'-'))throw Error(role);
+     }
+     for(const role of ['Lucy','Ben','Lily'])for(const answer of studioLines.Ben.slice(1,3))
+       if(!studioClip(role,answer).includes('/'+role+'-'))throw Error('interview '+role);
+     for(const path of ['starter/family-a/book','starter/family-b/book']){
+       history.replaceState(null,'','#'+path);render();
+       for(const b of stage.querySelectorAll('[data-act^=stQ]'))b.click();
+     }
+     await new Promise(resolve=>setTimeout(resolve,10));
+     return {ben,clips,system:events.includes('system'),legacy:events.some(s=>/assets\/(words|voice)\//.test(s))};
+   }finally{
+     HTMLMediaElement.prototype.play=rawPlay;speechSynthesis.speak=rawSay;
+   }
+ });
+ assert(voices.ben&&!voices.system&&!voices.legacy);
+ assert(voices.clips.every(c=>/^assets\/(letters|classroom)\//.test(c)));
+ console.log('Studio speakers, both dictionaries and failed playback OK');
  console.log('Migration, reload, partial answers, speech and mute OK');
  console.log(report,errors);
  if(errors.length)throw Error(errors[0]);

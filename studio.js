@@ -6,8 +6,10 @@ function studioPortrait(name){
 }
 const portraits=i=>painted(i<4?family[i]:kinNames[i].toLowerCase());
 const child=i=>studioPortrait(studioKids[i])+studioKids[i];
-const studioAudio=['Paint','Brush','Lucy','Lily','Ben','Tom','Mia','Sam','Jo'];
+const studioAudio=['May','Word','Paint','Brush','Lucy','Lily','Ben','Tom','Mia','Sam','Jo'];
 const studioLines={
+  May:['This is my mummy.','This is my daddy.'],
+  Word:['mummy','daddy','grandma','grandpa'],
   "Kin": [
     "mummy",
     "daddy",
@@ -87,7 +89,9 @@ const studioLines={
   "Ben": [
     "My favourite colour is blue.",
     "Yes, I have.",
-    "No, I haven’t."
+    "No, I haven’t.",
+    "This is my sister.",
+    "This is my daddy."
   ],
   "Lily": [
     "My favourite colour is white.",
@@ -130,15 +134,31 @@ function migrateStudio(){
   }
   save();
 }
+// Only recorded GPT Sound clips are allowed in these two lessons.
+function studioClip(role,text){
+  if(role==='Kin'){
+    if(studioLines.Word.includes(text))role='Word';
+    else if(abc.includes(text))return 'assets/letters/'+text+'.mp3';
+    else if(school.includes(text))return 'assets/classroom/'+classLines.indexOf(text)+'.mp3';
+    else if(familyLines.Lucy.includes(text))role='Lucy';
+  }
+  if(role==='Report'&&studioLines.Lucy.includes(text))role='Lucy';
+  const index=studioLines[role]?.indexOf(text);
+  if(studioAudio.includes(role)&&index>=0){
+    const path='assets/studio/'+role+'-'+index+'.mp3';
+    return ['Ben','Tom','Sam'].includes(role)?path+'?v=2':path;
+  }
+  return familyLines[role]?.includes(text)?familyClip(role,text):null;
+}
 function studioPlay(lines,manual=true){
-  const play=i=>{
-    const [role,text]=lines[i],index=studioLines[role].indexOf(text);
-    const file=studioAudio.includes(role)&&index>=0?'assets/studio/'+role+'-'+index+'.mp3':
-      abc.includes(text)?'assets/letters/'+text+'.mp3':
-      familyLines[role]?.includes(text)?familyClip(role,text):null;
-    speak(text,manual,i+1<lines.length?()=>play(i+1):null,null,role,file);
-  };
-  play(0);
+  stopSound();
+  const queue=lines.map(([role,text])=>[role,text,studioClip(role,text)]).filter(row=>row[2]);
+  function play(i){
+    const [role,text,file]=queue[i];
+    speak(text,manual,i+1<queue.length?()=>play(i+1):null,null,role,file);
+  }
+  if(queue.length)play(0);
+  return queue.length>0;
 }
 function studioSay(role,text,manual=true){studioPlay([[role,text]],manual)}
 function treeView(filled,marks=[],active=false){
@@ -151,12 +171,16 @@ function treeView(filled,marks=[],active=false){
 }
 function studioBook(){
   const a=unitNow.id==='family-a';
-  const line=(role,i,label='')=>stButton('Book'+role,i,label+icon('sound')+studioLines[role][i],'flat');
+  const line=(role,i,label='')=>{
+    const text=studioLines[role][i];
+    return studioClip(role,text)?stButton('Book'+role,i,label+icon('sound')+text,'flat'):
+      '<span class="flat">'+label+text+'</span>';
+  };
   const section=(title,html)=>'<h2>'+title+'</h2>'+stRow(html);
   return '<div class="row">'+back(unitNow.path,unitNow.tab+' · '+unitNow.name)+'</div><section class="paper studio stBook"><h1>Lesson words</h1>'+
     (a?section('My family',line('Kin',6,painted('family tree'))+kinIds.map(i=>line('Kin',i,portraits(i))).join(''))+
     section('Meet my family',kinIds.map(i=>stButton('Story',i,portraits(i)+'<span>'+phrase(i)+'<br>'+phrase(i+6)+'</span>','flat')).join(''))+
-    section('Listen and do',line('Kin',7,stPic('closed'))+line('Kin',8,stPic('eyes'))):
+    section('Read and do',line('Kin',7,stPic('closed'))+line('Kin',8,stPic('eyes'))):
     section('Colours',colours.map((_,i)=>line('Paint',i,swatch(i))).join('')+line('Paint',5)+line('Paint',6))+
     section('My favourite colour',line('Paint',7)+colours.map((_,i)=>line('Paint',i+13,swatch(i))).join(''))+
     section('My family',[line('Jo',0),line('Jo',1),line('Ben',1),line('Ben',2),...studioLines.Report.slice(0,6).map((_,i)=>line('Report',i))].join(''))) +
@@ -203,7 +227,7 @@ function studioBoard(q,p,done=false){
   let title='',html='',controls='',check=false;
   const v=p.values,h=p.hint,show=state.muted||h||done;
   const choose=(i,label,selected=false,locked=false)=>stButton('Pick',i,label,'flat '+(selected?'marked':''),done||locked);
-  const listen=(text,visible=show)=>stRow(stButton('Listen',0,icon('sound')+'Listen','primary')+(visible?'<strong>'+text+'</strong>':''));
+  const listen=(text,visible=show,speaker='')=>stRow(stButton('Listen',0,icon('sound')+(speaker?'Listen · '+speaker:'Listen'),'primary')+(visible?'<strong>'+text+'</strong>':''));
   const pots=()=>stRow(colours.map((c,i)=>choose(i,swatch(i)+(p.demo?c:''),v[p.at]===i)).join(''),'pots');
   const view=(i)=>'<span>'+portraits(i)+kinNames[i]+'</span>';
   if(p.demo){
@@ -219,7 +243,7 @@ function studioBoard(q,p,done=false){
         const cards=deck[0].choices.map(i=>filled.includes(i)?'<span aria-hidden="true">✓</span>':
           choose(i,portraits(i),h>1&&i===w)).join('');
         html='<div class="treeGame">'+treeView(filled,!q.again||show?[w]:[])+
-          '<div class="treeTray">'+listen(phrase(w))+'<div class="kinCards">'+cards+'</div></div></div>';
+          '<div class="treeTray">'+listen(phrase(w),show,show?'':'Lucy')+'<div class="kinCards">'+cards+'</div></div></div>';
         break;
       }
       case 'swap':
@@ -263,7 +287,7 @@ function studioBoard(q,p,done=false){
           controls='';check=v[0]!=null;
         }else{
           title='What colour is it?';
-          html=stRow(child(q.kid)+' → '+swatch(q.target[0]),'faces')+listen('It’s '+colours[q.target[0]]+'.',h||done)+stRow(colours.map((c,i)=>choose(i,'It’s '+c+'.',done&&i===q.target[0])).join(''));
+          html=stRow(child(q.kid)+' → '+swatch(q.target[0]),'faces')+listen('It’s '+colours[q.target[0]]+'.',h||done,'Jo')+stRow(colours.map((c,i)=>choose(i,'It’s '+c+'.',done&&i===q.target[0])).join(''));
         }
         break;
       case 'ask':{
@@ -273,7 +297,7 @@ function studioBoard(q,p,done=false){
           ((q.turn||done)&&Number(![1,3,5].includes(i))===round.asked)||(done&&q.turn);
         html=stRow(group.map(i=>'<span class="'+(i===q.kid?'marked':'')+'">'+(known(i)?child(i):'?')+'</span>').join(''),'faces')+
           (q.again?stRow([0,1].map(i=>choose(i,studioLines.Jo[i],false,q.turn&&i===round.asked)).join('')):
-          listen(studioLines.Jo[q.turn])+stRow([0,1].map(i=>choose(i,studioLines.Ben[i+1],done&&i===q.target[0])).join('')))+
+          listen(studioLines.Jo[q.turn],show,'Jo')+stRow([0,1].map(i=>choose(i,studioLines.Ben[i+1],done&&i===q.target[0])).join('')))+
           (h>1?stRow(group.filter(i=>i!==q.kid).map(i=>studioKids[i]+' · '+family[[1,3,5].includes(i)?4:5]).join(' / ')):'');
         break;
       }
@@ -302,14 +326,13 @@ function paintSound(q,manual=true){
   else studioSay('Brush',paintLabel(q),manual);
 }
 function playStories(ids,manual=true){
-  studioPlay(ids.map(i=>[i<6||i===10||i===11?'Lucy':'Kin',phrase(i)]),manual);
+  return studioPlay(ids.map(i=>[i<6||i===10||i===11?'Lucy':'Kin',phrase(i)]),manual);
 }
 function studioAction(action,i,el){
   if(action.startsWith('Book')){
     const role=action.slice(4);
     const text=studioLines[role][i];
     if($('notice'))note(text,'tip');
-    if(role==='Report'&&i<2)return studioSay('Lucy',text);
     return studioSay(role,text);
   }
   if(action==='Story'){
@@ -318,7 +341,7 @@ function studioAction(action,i,el){
   }
   if(action==='Gallery')return paintSound(deck[i]);
   if(action==='Leaf'){
-    note(phrase(i),'tip');
+    note('Lucy: '+phrase(i),'tip');
     return studioSay('Lucy',phrase(i));
   }
   if(won||!question?.studio)return;
@@ -355,10 +378,10 @@ function studioAction(action,i,el){
       studioTimer=setTimeout(()=>{p.peek=false;drawStudio()},2000);
     }
     if(mode==='stories'&&p.at<0)return drawStudio('Tap Check or take out a line.');
-    if(mode==='stories'&&p.at>=0)playStories([q.target[p.at]],false);
+    const storyAudio=mode==='stories'&&playStories([q.target[p.at]],false);
     if(mode==='paint'&&q.reading)paintSound(q,false);
     if(q.people)kidSound();
-    drawStudio(mode==='stories'&&p.at>=0&&(state.muted||p.hint>1)?phrase(q.target[p.at]):'');
+    drawStudio(mode==='stories'&&p.at>=0&&(!storyAudio||state.muted||p.hint>1)?phrase(q.target[p.at]):'');
     return;
   }
   if(action==='Undo'){
@@ -410,7 +433,9 @@ function finishStudio(q){
   let message='Great work!';
   switch(q.studio){
     case 'tree':case 'roles':
-      message=phrase(i);studioSay('Lucy',message,false);break;
+      message=phrase(i);
+      studioSay(q.studio==='roles'?kinNames[q.from]:'Lucy',message,false);
+      break;
     case 'swap':message=q.target.map(w=>family[w]).join(' + ');break;
     case 'stories':playStories(q.target,false);break;
     case 'paint':message=paintLabel(q);paintSound(q,false);break;
@@ -430,8 +455,9 @@ function finishStudio(q){
     }
     case 'report':
       message=studioLines.Report[2*q.who+q.sib+(q.again?6:0)];
-      if(q.again)studioPlay([['Report',message],['Report',studioLines.Report[2*q.who+q.sib]]],false);
-      else studioSay('Report',message,false);break;
+      if(q.who===0)studioSay(studioKids[q.kid],studioLines.Report[q.sib],false);
+      else studioSay('Report',message,false);
+      break;
   }
   note('✓ '+message,'right');
   delete round.work;
