@@ -70,14 +70,15 @@ function readingPage(){
     '<section class="paper shelf">'+extrasByPage[n].slice(0,4).map((t,j)=>taskLink(t,j+1)).join('')+'</section>'+bonus();
 }
 function dictionary(){
-  const start=(unitNow||currentPage(n)).tasks[0];
+  const start=unitNow?.tasks[0];
   const sections=unitNow?[[unitNow.name,...unitNow.words]]:units[n].map(u=>[u.tab+' · '+u.name,...u.words]);
-  return '<div class="row">'+back((unitNow||currentPage(n)).path,pages[n].name)+nav(start.path,'Play'+icon('play'),'primary')+
+  return '<div class="row">'+back((unitNow||currentPage(n)).path,pages[n].name)+(start?nav(start.path,'Play'+icon('play'),'primary'):'')+
     '</div><div class="heading small"><h1>Picture Book</h1><p>Tap and say it!</p><div role="status" id="notice"></div></div>'+
     sections.map(([title,...list],j)=>'<section class="dict"><h2>'+title+'</h2><div class="words">'+
       list.map(w=>btn('read',pictureArt(w)+'<span>'+w+'</span>','word','data-word="'+w+'"')).join('')+'</div>'+
       (unitNow?'':nav(units[n][j].path,'Lesson '+units[n][j].tab+icon('go'),'flat'))+'</section>').join('')+
-    (unitNow?'':bonus())+'<div class="footnote">'+nav(start.path,start.name+icon('go'),'primary')+'</div>';
+    (start?'<div class="footnote">'+nav(start.path,start.name+icon('go'),'primary')+'</div>':
+      bonus()+'<div class="actions book-review">'+reviewLink(n)+'</div>');
 }
 function returnPath(){
   if(examPart)return key(n,'review');

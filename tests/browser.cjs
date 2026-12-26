@@ -257,6 +257,11 @@ async function scenario(browser,width,height){
     for(const [i,page] of pages.entries()){
       for(const path of ['',page.id,page.id+'/book',page.id+'/portfolio',page.id+'/stickers',page.id+'/reading','album'])open(path);
       for(const u of units[i]){open(u.path);open(u.path+'/book');await Promise.all([...stage.querySelectorAll('img')].map(img=>img.decode()))}
+      check(stage.querySelector('.footnote button').dataset.path===units[i].at(-1).tasks[0].path,'lesson dictionary target');
+      open(page.id+'/book');
+      check(stage.querySelector('.book-review .locked:disabled'),'dictionary test unlocked early');
+      check(!stage.querySelector('.row .primary,.footnote'),'dictionary linked to last exercise');
+      check(stage.querySelector('.dict:last-of-type [data-path]').dataset.path===units[i].at(-1).path,'lesson link');
       open(page.id+'/portfolio');
       check(!stage.querySelector('.project,.practice-menu'),'old menu');
       state[page.id+'/review']={sticker:true,step:7,seed:123};
@@ -332,6 +337,8 @@ async function scenario(browser,width,height){
       open(albumPath(i));check(stage.querySelectorAll('.got').length===units[i].length,'stickers');
       check(!goldEarned(i),'legacy score gave gold');
       const hub=key(i,'review');
+      open(page.id+'/book');
+      check(stage.querySelector('.book-review [data-path]').dataset.path===hub,'dictionary test target');
       if(i===0){
         for(const old of modes){
           state[examKey(i,old)]={best:8};
