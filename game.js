@@ -35,6 +35,7 @@ for(const lesson of units[0].filter(u=>u.letterRange)){
   }
 }
 migratePhonics();
+migrateAlphabet();
 let unitNow,taskNow;
 let n=-1,deck=[],round,question,won=false,chosen=[],solved=[],selection=null;
 const route=hash=>{if(location.hash.slice(1)===hash)render();else location.hash=hash;};
@@ -100,7 +101,7 @@ function speak(text,manual=false,after,source,speaker=source?.dataset.speaker,cl
   }
   const word=text.toLowerCase();
   const hi=unitNow?.path==='warmup/hello'?hiClip(text,speaker):null;
-  const clip=clipOverride||hi||letterClip(word)||phonicsClip(word)||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
+  const clip=clipOverride||hi||alphabetClip(word)||letterClip(word)||phonicsClip(word)||(speechWords.has(word)?'assets/words/'+slug(word)+'.mp3':
     recordings[text]?'assets/voice/'+recordings[text]+'.mp3':null);
   if(clip){
     player=new Audio(asset(clip));
@@ -140,6 +141,7 @@ function showMemory(hidden){
   (hidden?stage.querySelector('.option'):$('memory').querySelector('button')).focus({preventScroll:true});
 }
 function activity() {
+  if(question.abcGame)return alphabetPage(question);
   if(question.soundGame)return soundPage(question);
   if(question.letterLesson)return letterPage(question);
   const q=question;
@@ -204,6 +206,7 @@ function render(){
     if(!state[k]||typeof state[k].seed!=='number')state[k]={step:0,seed:Date.now()>>>0};
     round=state[k];
     if(unitNow?.letterRange)round.lettersVersion=1;
+    if(unitNow?.path==='warmup/f')round.abcVersion=1;
     deck=workbookDeck(taskNow,round.seed,round);
     if(!Number.isInteger(round.step)||round.step<0||round.step>deck.length)round.step=0;
     question=deck[round.step];
@@ -222,6 +225,7 @@ function render(){
       el.classList.add('correct');el.disabled=true;
     });
   }
+  if(question?.abcGame==='twins')drawTwins();
   if(examPart&&!practising)markExam();
   window.scrollTo(0,0);
   stage.focus({preventScroll:true});
@@ -234,7 +238,8 @@ function note(text,kind=''){
 function win(){
   if(won)return;
   won=true;
-  if(question.soundGame)finishSound(question);
+  if(question.abcGame)finishAlphabet(question);
+  else if(question.soundGame)finishSound(question);
   else if(question.letterLesson)finishLetter(question);
   else if(question.cards)$('memory').innerHTML='<div class="memory">'+pictureArt(question.cards)+'</div>';
   delete round.tiles;
@@ -253,9 +258,9 @@ function win(){
   stage.querySelectorAll('.option,.pair,.placed').forEach(el=>el.disabled=true);
   const answer=question.spoken;
   if(question.exchange)finishExchange();
-  else if(!question.letterLesson&&!question.soundGame)note(answer?'✓ '+answer:'✓ Great work!','right');
+  else if(!question.abcGame&&!question.letterLesson&&!question.soundGame)note(answer?'✓ '+answer:'✓ Great work!','right');
   $('controls').innerHTML=btn('next',(last?'Finish':'Next')+icon('go'),'primary pulse');
-  if(!question.exchange){if(answer)speak(answer);else chime();}
+  if(!question.exchange&&!question.abcGame){if(answer)speak(answer);else chime();}
   $('controls').firstElementChild.focus({preventScroll:true});
   $('controls').scrollIntoView({block:'nearest'});
 }
@@ -283,6 +288,7 @@ function pick(el,j){
     return;
   }
   if(examPart&&!practising){round.pick=j;save();markExam();return;}
+  if(question.abcGame==='train'&&question.bank[j]===question.answer&&fillCarriage(question,el))return;
   if(question.bank[j]===question.answer){el.classList.add('correct');win();}
   else wrong(el);
 }
@@ -300,6 +306,7 @@ function pair(el,j){
   if(+first.dataset.j!==j)return wrong(el);
   solved.push(j);round.solved=solved;save();
   for(const item of [first,el]){item.classList.add('correct');item.disabled=true;}
+  if(question.abcGame==='twins')drawTwins();
   speak(question.right[j]);
   if(solved.length===question.left.length)win();
 }
@@ -313,6 +320,7 @@ function check(){
   }
 }
 function hint(){
+  if(question.abcGame&&question.type!=='pairs')return alphabetHint(question);
   if(question.soundGame)return soundHint(question);
   if(question.letterLesson)return letterHint(question);
   if(question.exchange)return friendHint();
@@ -388,7 +396,10 @@ document.addEventListener('click',e=>{
       if(practising&&round.step===deck.length)route(key(n,'review'));
       else {render();if(!question)chime();}
       break;
-    case 'replay':delete round.firstQuestion;delete round.tiles;delete round.solved;round.step=0;round.seed=Date.now()>>>0;save();render();break;
+    case 'abcPlay':playABC(el.dataset.words.split(' '),true);break;
+    case 'replay':
+      if(deck[0]?.abcGame==='twins')round.fourPairs=true;
+      delete round.filled;delete round.firstQuestion;delete round.tiles;delete round.solved;round.step=0;round.seed=Date.now()>>>0;save();render();break;
   }
 });
 window.addEventListener('hashchange',render);

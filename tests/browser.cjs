@@ -182,6 +182,32 @@ async function checkPhonics(p){
   console.log('Phonics: models, listening, hints, cancellation and resume OK');
 }
 
+async function checkAlphabet(p){
+  const go=id=>p.goto(url+'#warmup/f/'+id);
+  const hear=w=>p.waitForFunction(w=>player?.readyState>=2&&player.src===new URL(asset('assets/'+(w.length===1?'alphabet':'letters')+'/'+w+'.mp3'),location.href).href,w,{timeout:15000});
+  const right=async()=>p.tap('.option[data-j="'+await p.evaluate(()=>question.bank.indexOf(question.answer))+'"]');
+  await go('set1');
+  await p.tap('.pair[data-side=b][data-j="0"]');
+  await p.tap('.pair[data-side=a][data-j="0"]');
+  await hear(await p.evaluate(()=>question.right[0]));
+  await p.reload();await p.waitForSelector('.pair.correct');
+  assert.equal(await p.locator('.twins line').count(),1);
+  await go('set3');await p.waitForSelector('.wagon');
+  await p.evaluate(()=>{round.sticker=true;round.step=deck.length;render()});
+  await p.tap('[data-act=replay]');
+  assert.equal(await p.locator('.waiting').count(),1);
+  await right();await p.reload();await p.waitForSelector('.activeGap');
+  assert.equal(await p.locator('.option:disabled').count(),1);
+  await right();
+  for(const c of 'abcd')await hear(c);
+  await go('spell');await p.waitForSelector('.bookTask');
+  await right();await hear('a');await hear('ant');
+  await p.evaluate(()=>{round.step=deck.length-1;render()});
+  await right();await p.tap('[data-act=next]');await p.tap('.miniABC summary');
+  assert.equal(await p.locator('.miniABC button').count(),26);
+  await p.tap('[data-words="x box"]');await hear('x');await hear('box');
+  console.log('Alphabet: connections, two gaps, replay, audio and 26 pages OK');
+}
 async function scenario(browser,width,height){
   const p=await browser.newPage({viewport:{width,height},hasTouch:width<1000,reducedMotion:'reduce'});
   const errors=[];
@@ -340,7 +366,7 @@ async function scenario(browser,width,height){
   }
   await tap('[data-act=guide]');await tap('#reset');await tap('#no');await tap('#reset');await tap('#yes');
   await p.waitForSelector('.cover');assert.equal(await p.evaluate(()=>total()),0);
-  if(width===390){await checkHi(p);for(const tab of ['a','b','c'])await checkLetters(p,tab);await checkPhonics(p);}
+  if(width===390){await checkHi(p);for(const tab of ['a','b','c'])await checkLetters(p,tab);await checkPhonics(p);await checkAlphabet(p);}
   console.log(width,results,'errors',errors.slice(0,3));
   assert.deepEqual(errors,[]);assert.deepEqual(results[1],[]);
   await p.close();

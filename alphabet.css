@@ -1,0 +1,38 @@
+.abcTask{max-width:790px}
+.abcTask .glyph,.abcTask .pair,.abcTask .option,.wagon b,.miniABC b{font-family:Nunito,Arial,sans-serif;font-weight:700}
+.abcTask .glyph{width:fit-content;min-width:1.5em;padding:0 .32em;margin:16px auto 0;background:var(--accent-bg);border:2px solid var(--accent);border-radius:22px;font-size:clamp(54px,10vw,88px);color:#0a6558;line-height:1.4}
+.abcTask .bank{max-width:360px}
+.abcTask .option,.abcTask .pair{font-size:clamp(34px,6vw,48px)}
+.abcTask .twins{display:grid;grid-template-columns:30% 40% 30%;max-width:470px;margin:20px auto 0}
+.twins>div{display:grid;padding-block:6px;gap:12px}
+.twins svg{height:0;width:100%;min-height:100%;align-self:center}
+.abcTask .pair{height:clamp(54px,9vh,82px);min-width:0;width:100%}
+.abcTask .pair.correct{opacity:1;border-color:var(--match);background:white;color:var(--match);box-shadow:0 3px var(--match)}
+.abcTask .bank .option:disabled{opacity:1}
+.abcTask .bank .option:disabled:not(.correct){opacity:.45}
+.abcTask .rail{display:flex;align-items:end;margin:24px auto 32px;max-width:700px;background:#fff;border-bottom:5px double #af8161;container-type:inline-size}
+.rail>span{display:grid;width:20%;aspect-ratio:1;place-items:center;background:white url(assets/alphabet/train.webp) left center/200% auto no-repeat}
+.rail .wagon{background-position:right center;position:relative}
+.wagon b{font-size:clamp(21px,7cqw,50px);line-height:1;transform:translateY(-12%)}
+.wagon.activeGap b{color:#075c51;background:#a2efdb;border:2px dashed #107363;border-radius:20%;min-width:1.35em}
+.wagon.waiting b{color:#99846a}
+.wagon.fixed b{color:#107363}
+.wagon.speaking{z-index:1;border-radius:10px}
+.abcTask #notice button{margin:auto}
+.abcTask .onePage{grid-template-columns:1fr;width:clamp(118px,22vh,190px)}
+.bookTask .bank{max-width:590px}
+.bookTask .option{padding:5px}
+.endX{font-size:28px;color:var(--green)}
+.miniABC{max-width:700px;margin:16px auto}
+.miniABC summary{cursor:pointer;min-height:46px;background:var(--accent-bg);border-radius:15px;padding:10px;color:#075c51}
+.miniABC>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(114px,100%),1fr));gap:12px;margin-top:14px}
+.miniABC .word{padding:6px;font-size:18px}
+.miniABC b{font-size:26px}
+.miniABC .art{width:90%}
+.miniABC mark{color:var(--green);background:var(--accent-bg)}
+@media(prefers-reduced-motion:no-preference){
+  .wagon.fixed b,.bookTask .onePage{animation:abcIn .3s ease-out}
+  @keyframes abcIn{from{transform:scale(.65);opacity:.4}}
+}
+
+.abcI{font-family:Georgia,"Times New Roman",serif;font-weight:bold}

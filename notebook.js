@@ -16,7 +16,7 @@ function prizeArt(i,u){
 function home(){
   const recent=[...activityIndex.keys()].find(path=>{
     const r=state[path];
-    return r&&r.step<activityIndex.get(path).task.make(rng(1)).length;
+    return r&&r.step<activityIndex.get(path).task.make(rng(1),r).length;
   });
   const active=activityIndex.has(state.resume)?state.resume:recent;
   const item=activityIndex.get(active);
@@ -48,8 +48,8 @@ function collection(){
 }
 function taskLink(t,index){
   const r=state[t.path],done=r?.sticker,progress=r?.step||0;
-  const length=t.make(rng(1)).length;
-  const label=progress===length?'Complete · Play again':(progress?'Continue · '+progress+' / '+length:length+(t.id==='pairs'?' boards':' steps'));
+  const length=t.make(rng(1),r).length;
+  const label=progress===length?'Complete · Play again':(progress?'Continue · '+progress+' / '+length:length+(t.id==='pairs'||t.path==='warmup/f/set1'?' boards':' steps'));
   return nav(t.path,'<span class="stamp '+(done?'inked':'')+'">'+(done?'✓':index)+'</span><span>'+t.name+'<small>'+label+'</small></span>'+icon('more'),'path');
 }
 function modulePage(){
@@ -94,7 +94,7 @@ function workbookPrize(){
     '<div class="gift">'+prize+'</div><h1>'+(done?'Your '+u.prize+'!':'Well done!')+'</h1>'+
     '<p>'+taskNow.name+' · '+deck.length+' / '+deck.length+'</p>'+
     (u?'<p>'+stamps(u)+' / '+u.tasks.length+' stamps</p>':'')+
-    (chat?friendAlbum():'')+
+    (chat?friendAlbum():'')+(deck[0].abcGame==='book'?finishedBook():'')+
     '<div class="actions">'+btn('replay',icon('reset')+(chat&&round.meetings?'Meet another friend':'Play again'),'flat')+
     (next?nav(next.path,next.name+icon('go'),'primary'):
       done?nav(albumPath(n),'My stickers'+icon('go'),'primary'):nav(returnPath(),'Keep going'+icon('go'),'primary'))+'</div>'+

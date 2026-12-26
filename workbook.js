@@ -163,11 +163,48 @@ for(const [id,title,page,prize,words,codes] of [
     ...(id==='e'?[twoTh]:[]),phonicsTask('spell','Missing Letters',words,codes));
   units[0].at(-1).phonics=true;
 }
+// Keep the original public URLs. A replay can change the number of boards.
+function twins(rand,progress){
+  const size=progress?.fourPairs?4:3;
+  const letters=shuffled(alphabet,rand),boards=[];
+  for(let j=0;j<letters.length;j+=size){
+    const items=letters.slice(j,j+size).map(c=>[c.toUpperCase(),c]);
+    boards.push({...pairs(items,'Match the letters'),abcGame:'twins'});
+  }
+  return boards;
+}
+function partners(rand){
+  const groups=['bdpq','mn','uv','il','gq'];
+  return shuffled(groups.flatMap(group=>shuffled([...group],rand).slice(0,2).map(c=>[c,group])),rand)
+    .map(([c,group],i)=>{
+      const other=shuffled([...group].filter(x=>x!==c),rand);
+      const extra=shuffled(alphabet.filter(x=>!group.includes(x)),rand);
+      const format=x=>i%2?x.toUpperCase():x;
+      return {type:'choice',abcGame:'partner',title:'Find my partner',glyph:i%2?c:c.toUpperCase(),
+        answer:format(c),options:[c,...other,...extra].slice(0,3).map(format),spoken:c};
+    });
+}
+function trains(rand,progress){
+  return [0,4,8,12,16,20,22].map((start,i)=>{
+    const run=alphabet.slice(start,start+4).map(c=>i<4?c.toUpperCase():c);
+    const gaps=shuffled([0,1,2,3],rand).slice(0,progress?.sticker?2:1).sort((a,b)=>a-b);
+    const choices=gaps.map(j=>run[j]);
+    const distractors=alphabet.slice(Math.max(0,start-3),start+7).filter(c=>!run.includes(i<4?c.toUpperCase():c));
+    return {type:'choice',abcGame:'train',title:'Fix the train',run,gaps,answer:choices[0],
+      options:[...choices,...shuffled(distractors,rand).slice(0,3-choices.length).map(c=>i<4?c.toUpperCase():c)]};
+  });
+}
+function abcPages(rand){
+  return abc.map((w,i)=>{
+    // For X the target is the last letter. No distractor may contain the requested letter.
+    const c=alphabet[i],pool=abc.filter(x=>!x.includes(c));
+    return {type:'picture',abcGame:'book',title:'Find the picture',glyph:c,
+      spoken:w,answer:w,options:[w,...shuffled(pool,rand).slice(0,2)]};
+  });
+}
 unit(0,'f','f','Big and Small!',16,'pencil',alphabet,
-  ...[0,9,18].map((start,i)=>task('set'+(i+1),['A–I','J–R','S–Z'][i]+' Partners',r=>{
-    const list=shuffled(alphabet.slice(start,start+9),r);
-    return [0,3,6].map(j=>pairs(list.slice(j,j+3).map(c=>[c.toUpperCase(),c]),'Big and small letters'));
-  })),spell(abc,true));
+  task('set1','Letter Twins',twins),task('set2','Find My Partner',partners),
+  task('set3','Alphabet Train',trains),task('spell','My ABC Book',abcPages));
 const school=['pen','pencil','book','workbook'];
 const starter=starterLanguage();
 unit(1,'hello-a','1a','Hello!',18,'brother',['brother','sister','hello','name'],

@@ -140,6 +140,28 @@ for(const u of units[0].filter(u=>u.phonics)){
   }
 }
 assert.deepEqual([...phonicsWords].map(w=>w+'.mp3').sort(),fs.readdirSync(path.join(root,'assets/phonics')).filter(f=>f.endsWith('.mp3')).sort());
+const fTasks=units[0].find(u=>u.id==='f').tasks;
+const allLetters='abcdefghijklmnopqrstuvwxyz';
+for(const c of allLetters)assert(fs.statSync(path.join(root,'assets/alphabet',c+'.mp3')).size>800);
+for(let i=0;i<200;i++)for(const again of [false,true]){
+  const [twins,partners,trains,book]=fTasks.map(t=>workbookDeck(t,i*998917,{sticker:again,fourPairs:again}));
+  assert.equal(twins.length,again?7:9);
+  assert.equal(twins.flatMap(q=>q.right).sort().join(''),allLetters);
+  for(const q of partners){
+    assert.notEqual(q.glyph,q.answer);
+    assert.equal(q.glyph.toLowerCase(),q.answer.toLowerCase());
+  }
+  for(const q of trains){
+    assert(allLetters.includes(q.run.join('').toLowerCase()));
+    assert.equal(q.gaps.length,again?2:1);
+    for(const pos of q.gaps)assert(q.bank.includes(q.run[pos]));
+  }
+  assert.equal(book.map(q=>q.glyph).join(''),allLetters);
+  for(const q of book){
+    assert.equal(q.answer[q.glyph==='x'?2:0],q.glyph);
+    assert.equal(q.bank.filter(w=>w.includes(q.glyph)).length,1);
+  }
+}
 let steps=0;
 for(const [url,{task}] of activityIndex){
   assert.equal(url,task.path);
