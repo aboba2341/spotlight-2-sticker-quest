@@ -6,6 +6,31 @@ const assert=require('node:assert/strict');
 const target=process.argv[2]||path.join(__dirname,'..','index.html');
 const url=target.startsWith('http')?target:pathToFileURL(path.resolve(target)).href;
 
+async function checkReading(p){
+  const tap=act=>p.tap('[data-act="'+act+'"]');
+  await p.goto(url+'#warmup/sound-1');
+  await p.waitForSelector('.readGame');
+  if(await p.evaluate(()=>state.muted))await tap('sound');
+  await p.reload();await p.waitForSelector('.readGame');
+  assert.equal(await p.locator('.option:disabled').count(),2);
+  for(let i=0;i<2;i++){
+    await tap('playReading');
+    await p.waitForFunction(()=>player?.readyState>=2);
+    assert(await p.evaluate(()=>player.src===new URL(asset(readingClip(question.words[0])),location.href).href));
+  }
+  await p.waitForFunction(()=>player?.src===new URL(asset(readingClip(question.words[1])),location.href).href);
+  await tap('sound');
+  assert(await p.evaluate(()=>!player&&state.muted));
+  assert.equal(await p.locator('.option:disabled').count(),0);
+  await tap('hint');
+  assert.equal(await p.locator('#notice mark').count(),2);
+  await p.evaluate(()=>{
+    state['warmup/story']={seed:22,step:3,solved:[1]};
+    state['warmup/sound-9']={seed:1,step:6,sticker:true};
+    migrateReading();
+    if(state['warmup/story'].step||!state['warmup/sound-9'].sticker)throw Error('reading migration');
+  });
+}
 async function checkHi(p){
   const tap=act=>p.tap('[data-act="'+act+'"]');
   const choose=text=>p.locator('.option').getByText(text,{exact:true}).tap();
@@ -288,7 +313,14 @@ async function scenario(browser,width,height){
         if(q.soundGame&&stage.querySelector('[data-act=startSounds]'))action('startSounds');
         if(q.cards){action('hide');if(!q.letterLesson){action('peek');action('hide');}}
         action('hint');
-        if(q.type==='pairs'){
+        if(q.skill==='trail'){
+          const pickWord=w=>click('.option[data-j="'+q.bank.indexOf(w)+'"]');
+          pickWord(q.words[1]);check(!q.cursor&&!won,'skipped first word');
+          for(const w of q.words){
+            action('hint');check(stage.querySelector('.option.glow').dataset.j==q.bank.indexOf(w),'trail hint');
+            pickWord(w);
+          }
+        }else if(q.type==='pairs'){
           for(const j of q.order){
             if(solved.includes(j))continue;
             click('[data-side=a][data-j="'+j+'"]');click('[data-side=b][data-j="'+j+'"]');
@@ -383,7 +415,7 @@ async function scenario(browser,width,height){
   }
   await tap('[data-act=guide]');await tap('#reset');await tap('#no');await tap('#reset');await tap('#yes');
   await p.waitForSelector('.cover');assert.equal(await p.evaluate(()=>total()),0);
-  if(width===390){await checkHi(p);for(const tab of ['a','b','c'])await checkLetters(p,tab);await checkPhonics(p);await checkAlphabet(p);}
+  if(width===390){await checkHi(p);for(const tab of ['a','b','c'])await checkLetters(p,tab);await checkPhonics(p);await checkAlphabet(p);await checkReading(p);}
   console.log(width,results,'errors',errors.slice(0,3));
   assert.deepEqual(errors,[]);assert.deepEqual(results[1],[]);
   await p.close();

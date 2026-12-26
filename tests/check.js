@@ -162,6 +162,31 @@ for(let i=0;i<200;i++)for(const again of [false,true]){
     assert.equal(q.bank.filter(w=>w.includes(q.glyph)).length,1);
   }
 }
+for(const t of data.extrasByPage[0]){
+  assert(!units[0].some(u=>u.tasks.some(x=>x.name===t.name)));
+  for(const sticker of [false,true])for(let seed=0;seed<200;seed++){
+    const deck=workbookDeck(t,seed,{sticker});
+    for(const [i,q] of deck.entries()){
+      assert(q.skill);
+      for(const w of q.words||q.bank){
+        const folder=units[0].some(u=>u.letterRange&&u.words.includes(w))?'letters':'phonics';
+        assert(fs.statSync(path.join(root,'assets',folder,w+'.mp3')).size>800,w);
+        assert(paintedWords.has(w),w);
+      }
+      if(q.skill==='trail'){
+        assert.equal(q.words.length,sticker||i>=3?3:2);
+        assert(q.words.every(w=>q.bank.includes(w)));
+        assert(q.words.some((w,j)=>q.bank[j]!==w));
+      }
+      if(q.skill==='beats')assert.equal(+q.answer,q.parts.split('·').length);
+      if(q.skill==='last'){
+        const end=w=>w==='phone'?'n':w.endsWith('ck')?'k':w.endsWith('sh')?'sh':w.at(-1);
+        assert.equal(end(q.options[0]),end(q.options[1]));
+        assert.notEqual(end(q.answer),end(q.options[0]));
+      }
+    }
+  }
+}
 let steps=0;
 for(const [url,{task}] of activityIndex){
   assert.equal(url,task.path);

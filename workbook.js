@@ -61,7 +61,7 @@ function sounds(name,left,right,title='Match the sound'){
     ...test(w,side[0],[(i?left:right)[0]],title),compare:true,spoken:w
   }))),r).slice(0,6));
 }
-const hello=firstLanguage().slice(0,4);
+
 unit(0,'hello','Hi','Let’s Go!',4,'flag',['hello','goodbye','fine','name'],
   practice('listen','Hello or Goodbye?',[
     hearWord('Hello!','Goodbye!'),hearWord('Bye!','Hi!'),
@@ -319,11 +319,46 @@ unit(3,'6b','6b','The Secret Menu',54,'cake',['chips','cheese','chair','chocolat
     reply('Happy birthday!','Thank you!',['Yes, I do.','Here you are.'],'cake')));
 
 
-// Optional readers follow pp. 66–70. The first example on each side is the sound key.
+
+// Keep the four shared links. These are listening and decoding skills, not another alphabet quiz.
+function readingGames(){
+  const mix=(id,name,make)=>task(id,name,(rand,progress)=>
+    shuffled(make(rand,!!progress?.sticker),rand).map(q=>({type:'choice',...q})));
+  return [
+    // In both sets the first three pairs share their initial phoneme.
+    mix('sound-1','First Sounds',(r,again)=>{
+      const rows=again?
+        [['flag','phone'],['cat','kangaroo'],['photo','fish'],['sheep','snake'],['cheese','cat'],['tree','thumb']]:
+        [['fish','flag'],['shell','ship'],['chick','cheese'],['bed','dog'],['cat','jug'],['mouse','nest']];
+      return rows.map((words,i)=>({skill:'first',title:'Same first sound?',words:shuffled(words,r),
+        answer:i<3?'Yes':'No',options:['Yes','No']}));
+    }),
+    mix('sound-9','Odd One Out',(r,again)=>{
+      const rows=again?
+        [['phone','pin','lamp'],['vest','rabbit','bed'],['ship','lamp','shell'],
+         ['jug','flag','chick'],['queen','dolphin','cat'],['egg','dog','nest']]:
+        [['cat','ant','dog'],['ship','zip','pin'],['flag','egg','fish'],
+         ['pin','queen','ship'],['dog','jug','cat'],['nest','vest','zip']];
+      return rows.map(options=>({skill:'last',title:'Odd last sound?',options,answer:options[2]}));
+    }),
+    mix('sound-10','Clap the Beats',(r,again)=>{
+      const rows=again?['ship','thumb','pho·to','rab·bit','um·brel·la','el·e·phant']:
+        ['cat','fish','win·dow','dol·phin','kan·ga·roo','el·e·phant'];
+      return rows.map(parts=>({skill:'beats',title:'How many claps?',parts,words:[parts.replaceAll('·','')],
+        answer:String(parts.split('·').length),options:['1','2','3']}));
+    }),
+    task('story','Picture Trail',(r,progress)=>{
+      const rows=[['cat','dog','mouse'],['ship','sheep','shell'],['flag','fish','phone'],
+        ['chick','cheese','tree'],['bed','box','egg']];
+      return shuffled(rows,r).map((row,i)=>{
+        const words=shuffled(row,r).slice(0,progress?.sticker||i>=3?3:2);
+        return {type:'choice',skill:'trail',title:'Tap in order',words,options:row,answer:words[0]};
+      });
+    })
+  ];
+}
 const reading=[
-  [[1,'Cat or Name?','cat hat man ant','name cake plane lake'],
-   [9,'Ship or Chick?','ship sheep fish shell','chick cheese chips chin','Match the sh or ch sound'],
-   [10,'Sing or Duck?','sing king ring long','duck clock pack kick','Match the last sound']],
+  null,
   [[2,'Milk or White?','milk pink swim six','white kite five bike'],
    [4,'My or Baby?','my sky fly bye','baby teddy family pretty','Match the last sound'],
    [8,'Three or This?','three teeth thanks think','this brother mother that','Match the th sound']],
@@ -335,7 +370,7 @@ const reading=[
    [12,'Bear or Ball?','bear where chair pear','ball wall small tall']]
 ];
 const storyBanks=[
-  [...hello,pairs([['A','a'],['B','b'],['C','c']],'Big and small letters')],
+  null,
   [test('I’m Ben. My sister is Ann.','Ann',['May','Meg'],'Who is my sister?'),
     sceneQuiz('My name is Ben. I’ve got a red pen. What colour is it?','red',['green','yellow']),
     test('This is my brother. His name is Tom.','Tom',['Ben','Sam'],'Who is my brother?'),
@@ -349,9 +384,9 @@ const storyBanks=[
     test('Pip wants to go home. Sam likes it here.','Pip',['Sam'],'Who wants to go home?'),
     test('Pip likes the country. Sam likes the town.','Sam',['Pip'],'Who likes the town?')]
 ];
-const extrasByPage=reading.map((sets,i)=>[
+const extrasByPage=reading.map((sets,i)=>i===0?readingGames():[
   ...sets.map(([num,name,l,r,title])=>({...sounds(name,l.split(' '),r.split(' '),title||'Match the vowel sound'),id:'sound-'+num})),
-  task('story',['My First Chat','A Family Story','Two Mice','A Mouse Picnic'][i],()=>storyBanks[i])
+  task('story',[null,'A Family Story','Two Mice','A Mouse Picnic'][i],()=>storyBanks[i])
 ]);
 const activityIndex=new Map();
 for(const [i,list] of units.entries()){
@@ -371,7 +406,10 @@ function workbookDeck(t,seed,progress){
   const rand=rng(seed);
   const items=prepare(t.make(rand,progress).map(q=>({...q,label:t.name})),rand);
   // Keep the examples and baskets in the same order on every screen.
-  for(const q of items)if(q.soundGame)q.bank=q.options;
+  for(const q of items)if(q.soundGame||q.skill==='beats'||q.skill==='first')q.bank=q.options;
+  for(const q of items)if(q.skill==='trail'&&q.bank[0]===q.words[0]&&q.bank[1]===q.words[1]){
+    q.bank.push(q.bank.shift());
+  }
   // Keep the two question buttons in place while the friend card fills in.
   if(items[0]?.exchange==='chat')items[2].bank=items[1].bank;
   return items;

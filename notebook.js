@@ -46,11 +46,11 @@ function collection(){
     '<div class="medal">'+(goldEarned(n)?star+'Gold sticker earned!':'For gold, finish all lessons and Now I Know!')+'</div>'+
     '<div class="actions">'+reviewLink(n,false)+'</div>';
 }
-function taskLink(t,index){
+function taskLink(t,index,tip=''){
   const r=state[t.path],done=r?.sticker,progress=r?.step||0;
   const length=t.make(rng(1),r).length;
   const label=progress===length?'Complete · Play again':(progress?'Continue · '+progress+' / '+length:length+(t.id==='pairs'||t.path==='warmup/f/set1'?' boards':' steps'));
-  return nav(t.path,'<span class="stamp '+(done?'inked':'')+'">'+(done?'✓':index)+'</span><span>'+t.name+'<small>'+label+'</small></span>'+icon('more'),'path');
+  return nav(t.path,'<span class="stamp '+(done?'inked':'')+'">'+(done?'✓':index)+'</span><span>'+t.name+'<small>'+(tip?tip+' · ':'')+label+'</small></span>'+icon('more'),'path');
 }
 function modulePage(){
   const p=pages[n],u=unitNow,list=units[n];
@@ -66,8 +66,9 @@ function modulePage(){
     '<div class="extras">'+nav(p.id+'/reading','Sounds & Reading','flat')+reviewLink(n)+'</div></section>';
 }
 function readingPage(){
+  const tips=['Same or different?', 'Find the odd last sound', 'Count the syllables', 'Read and tap in order'];
   return '<div class="row">'+back(currentPage(n).path,pages[n].name)+'</div><div class="heading small"><h1>Sounds & Reading</h1></div>'+
-    '<section class="paper shelf">'+extrasByPage[n].slice(0,4).map((t,j)=>taskLink(t,j+1)).join('')+'</section>'+bonus();
+    '<section class="paper shelf">'+extrasByPage[n].map((t,j)=>taskLink(t,j+1,n===0?tips[j]:'')).join('')+'</section>'+(n===0?'':bonus());
 }
 function dictionary(){
   const start=unitNow?.tasks[0];
@@ -91,7 +92,7 @@ function workbookPrize(){
   const chat=deck[0].exchange==='chat';
   const next=u?.tasks.find(t=>!state[t.path]?.sticker);
   const prize=done?prizeArt(n,u):'✓';
-  return '<div class="row">'+back(returnPath(),pages[n].name)+'</div><section class="paper prize">'+
+  return '<div class="row">'+back(returnPath(),deck[0].skill?'Sounds & Reading':pages[n].name)+'</div><section class="paper prize">'+
     '<div class="gift">'+prize+'</div><h1>'+(done?'Your '+u.prize+'!':'Well done!')+'</h1>'+
     '<p>'+taskNow.name+' · '+deck.length+' / '+deck.length+'</p>'+
     (u?'<p>'+stamps(u)+' / '+u.tasks.length+' stamps</p>':'')+

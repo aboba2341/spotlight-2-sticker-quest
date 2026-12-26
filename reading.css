@@ -1,0 +1,20 @@
+.readGame{max-width:530px;margin:auto}
+.readLine{font-size:clamp(17px,3vw,22px);margin:0 auto 18px;color:var(--soft)}
+.readPictures,.readChoices{display:flex;align-items:center;justify-content:center;gap:clamp(7px,2vw,16px);margin:18px 0}
+.readCue,.readChoices .option{display:grid;justify-items:center;align-content:center;border-radius:17px;padding:8px 3px;background:white}
+.readCue{width:40%}
+.readCue .art{width:min(29vw,142px)}
+.readCue b{font-size:23px}
+.readChoices .option{flex:1;min-width:0;max-width:168px;font-size:clamp(18px,4vw,26px);overflow-wrap:normal}
+.readChoices .art{width:100%;max-width:150px}
+.readChoices small{color:var(--green);letter-spacing:3px;font-size:15px}
+.readGame .speaking,.trailStep.current{outline:3px solid var(--green);background:#fff3bf}
+.readChoices .option:disabled:not(.correct){opacity:.65}
+.readChoices .option.correct,.trailStep.taken{background:#d8f8e9;color:#065846}
+.trailStep{padding:4px;border-radius:8px;display:inline-block;margin:4px 0}
+.trailStep.taken{text-decoration:line-through}
+.trail .readLine{font-size:clamp(18px,4vw,28px);color:inherit}
+.readGame + #notice mark{background:#ffdf7a;color:#243656;border-radius:4px}
+.readGame>.primary{margin-inline:auto}
+.readLine em{font-style:normal;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.readGame+.tip,.readGame+.right{overflow-wrap:normal}
