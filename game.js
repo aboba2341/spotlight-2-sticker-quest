@@ -37,6 +37,7 @@ for(const lesson of units[0].filter(u=>u.letterRange)){
 migratePhonics();
 migrateAlphabet();
 migrateReading();
+migrateFamily();
 let unitNow,taskNow;
 let n=-1,deck=[],round,question,won=false,chosen=[],solved=[],selection=null;
 const route=hash=>{if(location.hash.slice(1)===hash)render();else location.hash=hash;};
@@ -152,7 +153,9 @@ function activity() {
   const q=question;
   const testing=examPart&&!practising;
   let board='';
-  if(q.skill)board=readingBoard(q);
+  if(q.familyMode&&familyIntro(q))return familyLesson(q);
+  if(q.familyMode)board=familyBoard(q);
+  else if(q.skill)board=readingBoard(q);
   else if(q.exchange)board=friendBoard(q);
   else if(q.type==='pairs') {
     const pairButton=(side,j)=>btn('pair',side==='a'&&q.pictures?pictureArt(q.left[j]):(side==='a'?q.left:q.right)[j],
@@ -175,7 +178,7 @@ function activity() {
     board+='<div class="bank '+q.type+'" '+(q.cards?'hidden':'')+'>'+q.bank.map((item,j)=>btn('pick',q.type==='picture'?pictureArt(item):item,'option '+(q.type==='picture'?'card':''),'data-j="'+j+'"')).join('')+'</div>';
   }
   const controls=testing?btn('check',(round.step+1===deck.length?'Finish':'Next')+icon('go'),'primary','disabled'):
-    btn('hint',icon('hint')+'Hint','flat')+(q.type==='tiles'?btn('check','Check '+icon('check'),'primary','disabled'):'');
+    btn('hint',icon('hint')+'Hint','flat')+(q.type==='tiles'||q.familyMode==='album'?btn('check','Check '+icon('check'),'primary','disabled'):'');
   return '<div class="row">'+back(returnPath(),examPart?'Now I Know!':q.skill?'Sounds & Reading':unitNow?unitNow.tab+' · '+unitNow.name:pages[n].name)+'<strong class="counter" id="counter">'+(round.step+1)+' / '+deck.length+'</strong></div>'+
     '<section class="paper task'+(q.exchange?' conversation':'')+'"><div class="meter"><div id="fill" style="width:'+100*round.step/deck.length+'%"></div></div>'+
     '<div class="task-label"><span class="tag">'+(unitNow?caption(n,unitNow):pages[n].tag)+'</span>'+q.label+'</div><h1>'+q.title+'</h1>'+
@@ -212,6 +215,7 @@ function render(){
     const k=taskNow.path;
     if(!state[k]||typeof state[k].seed!=='number')state[k]={step:0,seed:Date.now()>>>0};
     round=state[k];
+    if(unitNow?.path==='starter/hello-a')round.familyVersion=1;
     if(!unitNow&&n===0)round.readingVersion=1;
     if(unitNow?.letterRange)round.lettersVersion=1;
     if(unitNow?.path==='warmup/f')round.abcVersion=1;
@@ -223,6 +227,7 @@ function render(){
     save();
   }
   stage.innerHTML=html;
+  if(question?.familyMode==='album')drawCaption(question);
   if(question?.type==='tiles'){
     chosen=round.tiles||[];
     updateTiles();
@@ -252,6 +257,7 @@ function win(){
   else if(question.cards)$('memory').innerHTML='<div class="memory">'+pictureArt(question.cards)+'</div>';
   delete round.tiles;
   delete round.solved;
+  delete round.line;delete round.parts;
   round.step++;
   const last=round.step===deck.length;
   if(practising)stage.querySelector('.previous')?.remove();
@@ -265,15 +271,17 @@ function win(){
   $('fill').style.width=100*round.step/deck.length+'%';
   stage.querySelectorAll('.option,.pair,.placed').forEach(el=>el.disabled=true);
   const answer=question.spoken;
-  if(question.skill)readingHelp(question,true);
+  if(question.familyMode)finishFamily(question);
+  else if(question.skill)readingHelp(question,true);
   else if(question.exchange)finishExchange();
   else if(!question.abcGame&&!question.letterLesson&&!question.soundGame)note(answer?'✓ '+answer:'✓ Great work!','right');
   $('controls').innerHTML=btn('next',(last?'Finish':'Next')+icon('go'),'primary pulse');
-  if(!question.exchange&&!question.abcGame&&!question.skill){if(answer)speak(answer);else chime();}
+  if(!question.exchange&&!question.abcGame&&!question.skill&&!question.familyMode){if(answer)speak(answer);else chime();}
   $('controls').firstElementChild.focus({preventScroll:true});
   $('controls').scrollIntoView({block:'nearest'});
 }
 function wrong(el){
+  if(question.familyMode)$('badge')?.parentElement.classList.add('attention');
   note('Try again!','again');
   if(el){
     el.classList.remove('oops');void el.offsetWidth;el.classList.add('oops');
@@ -321,6 +329,7 @@ function pair(el,j){
   if(solved.length===question.left.length)win();
 }
 function check(){
+  if(question.familyMode==='album')return checkCaption(question);
   const i=chosen.findIndex((j,pos)=>question.bank[j]!==question.answer[pos]);
   if(i===-1&&chosen.length===question.answer.length)win();
   else if(i!==-1){
@@ -330,6 +339,7 @@ function check(){
   }
 }
 function hint(){
+  if(question.familyMode)return familyHint(question);
   if(question.skill)return readingHelp(question);
   if(question.abcGame&&question.type!=='pairs')return alphabetHint(question);
   if(question.soundGame)return soundHint(question);
@@ -366,6 +376,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('button[data-act]');
   if(!el||el.disabled)return;
   const {act,path,word,j,pos}=el.dataset;
+  if(act.startsWith('fam'))return familyAction(act,el,+j);
   switch(act){
     case 'home':route('');break;
     case 'nav':route(path);break;
@@ -376,6 +387,7 @@ document.addEventListener('click',e=>{
       if(question?.hinted&&!won)updateHintButton();
       if(question?.soundGame&&!won)updateSoundText();
       if(state.muted&&question?.skill&&question.skill!=='trail')enableReading(question);
+      if(state.muted&&question?.familyMode)readyFamily(true);
       if(!state.muted)chime();
       topbar.querySelector('[data-act=sound]').focus({preventScroll:true});break;
     case 'copy':
@@ -412,7 +424,7 @@ document.addEventListener('click',e=>{
     case 'abcPlay':playABC(el.dataset.words.split(' '),true);break;
     case 'replay':
       if(deck[0]?.abcGame==='twins')round.fourPairs=true;
-      delete round.filled;delete round.firstQuestion;delete round.tiles;delete round.solved;round.step=0;round.seed=Date.now()>>>0;save();render();break;
+      delete round.line;delete round.parts;delete round.filled;delete round.firstQuestion;delete round.tiles;delete round.solved;round.step=0;round.seed=Date.now()>>>0;save();render();break;
   }
 });
 window.addEventListener('hashchange',render);

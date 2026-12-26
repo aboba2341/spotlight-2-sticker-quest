@@ -206,15 +206,35 @@ unit(0,'f','f','Big and Small!',16,'pencil',alphabet,
   task('set1','Letter Twins',twins),task('set2','Find My Partner',partners),
   task('set3','Alphabet Train',trains),task('spell','My ABC Book',abcPages));
 const school=['pen','pencil','book','workbook'];
-const starter=starterLanguage();
+// The first two portraits belong to Lucy's family, the next two to Tom's.
+const relatives=[
+  ['Lucy','Ben','brother'],['Lucy','Mia','sister'],['Tom','Sam','brother'],['Tom','Lily','sister'],
+  ['Ben','Lucy','sister'],['Mia','Ben','brother']
+];
+function familyRound(index,mode){
+  const [speaker,child,role]=relatives[index],male=role==='brother';
+  const pronoun=male?'his':'her',subject=male?'His':'Her';
+  const intro='This is my '+role+'.',ask='What’s '+pronoun+' name?',reply=subject+' name is '+child+'.';
+  const common={type:'choice',familyMode:mode,index,speaker,child,role,intro,ask,reply,pronoun,subject};
+  if(mode==='meet')return {...common,title:'Who is it?',options:[['Ben','Mia'],['Sam','Lily'],['Lucy','Mia'],['Ben','Sam']][index<4?Math.floor(index/2):index-2],answer:child};
+  if(mode==='ask')return {...common,title:'Ask '+speaker,options:['his','her'],answer:pronoun};
+  return {...common,title:'Answer Jo',options:['His','Her'],answer:subject};
+}
+function albumPage(i,r,again){
+  const q=familyRound(i,'album');
+  const split=i>=2||again;
+  const lines=split?[['This','is','my',q.role+'.'],[q.subject,'name','is',q.child+'.']]:
+    [['This is','my '+q.role+'.'],[q.subject+' name','is '+q.child+'.']];
+  const other=q.role==='brother'?'sister':'brother';
+  const spare=[(split?'':'my ')+other+'.',(q.subject==='His'?'Her':'His')+(split?'':' name')];
+  const banks=lines.map((line,j)=>shuffled([...line,spare[j]],r));
+  return {...q,familyMode:'album',title:'Build the caption',lines,banks,options:banks[0],answer:lines[0][0]};
+}
 unit(1,'hello-a','1a','Hello!',18,'brother',['brother','sister','hello','name'],
-  practice('listen','Meet the Family',['brother','sister'].flatMap((w,i)=>[w,'This is my '+w+'.'].map(clue=>({
-    ...sceneQuiz(clue,w,[i?'brother':'sister']),title:'Listen and choose',listen:true
-  })))),
-  exercise('Name Tags',gap('What’s ___ name?','his',['her'],'brother','He → his'),
-    gap('___ name is Kim.','Her',['His'],'sister','She → her'),
-    tiles('This is Ben.','He’s|my|brother.','brother'),tiles('This is Ann.','She’s|my|sister.','sister')),
-  readTask('My First Friends',...starter.slice(0,4)));
+  task('listen','Meet My Family',r=>[...shuffled([0,1],r),...shuffled([2,3],r),4,5].map(i=>familyRound(i,'meet'))),
+  task('talk','Name Tags',r=>[...shuffled([0,1,2],r).map(i=>familyRound(i,'ask')),
+    ...shuffled([3,0,1],r).map(i=>familyRound(i,'answer'))]),
+  task('read','My Family Album',(r,p)=>[0,1,2,3].map(i=>albumPage(i,r,p?.sticker))));
 unit(1,'hello-b','1b','In Class',20,'sister',school,
   find(school),memory(school),exercise('Class Robot',...classPhrases(),tiles('Time to read!','Open|your|books!','book'),
     tiles('Time to go!','Close|your|books!','book')),spell(school));

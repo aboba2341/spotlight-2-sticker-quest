@@ -187,6 +187,30 @@ for(const t of data.extrasByPage[0]){
     }
   }
 }
+const familyData=vm.runInNewContext(fs.readFileSync(path.join(root,'family.js'),'utf8')+';({familyLines,familyClip})');
+for(const [person,lines] of Object.entries(familyData.familyLines)){
+  for(const line of lines)assert(fs.statSync(path.join(root,familyData.familyClip(person,line))).size>1500);
+}
+assert(fs.statSync(path.join(root,'assets/family/photos.webp')).size>10000);
+for(const t of units[1][0].tasks){
+  for(const sticker of [false,true])for(let seed=0;seed<200;seed++){
+    const deck=workbookDeck(t,seed,{sticker});
+    assert.equal(deck.length,t.id==='read'?4:6);
+    for(const [i,q] of deck.entries()){
+      assert(familyData.familyLines[q.speaker].includes(q.intro));
+      assert(familyData.familyLines[q.speaker].includes(q.reply));
+      assert(familyData.familyLines.Jo.includes(q.ask));
+      if(t.id==='read'){
+        for(const [j,line] of q.lines.entries()){
+          assert.equal(line.join(' '),j?q.reply:q.intro);
+          assert.equal(line.length,sticker||i>=2?4:2);
+          assert(line.every(w=>q.banks[j].includes(w)));
+          assert.equal(new Set(q.banks[j]).size,line.length+1);
+        }
+      }
+    }
+  }
+}
 let steps=0;
 for(const [url,{task}] of activityIndex){
   assert.equal(url,task.path);

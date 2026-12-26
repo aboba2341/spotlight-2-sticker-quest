@@ -6,6 +6,52 @@ const assert=require('node:assert/strict');
 const target=process.argv[2]||path.join(__dirname,'..','index.html');
 const url=target.startsWith('http')?target:pathToFileURL(path.resolve(target)).href;
 
+async function checkFamily(p){
+  const tap=act=>p.tap('[data-act="'+act+'"]');
+  await p.goto(url+'#starter/hello-a/book');
+  await p.waitForSelector('.famWords');
+  if(await p.evaluate(()=>state.muted))await tap('sound');
+  assert.equal(await p.locator('[data-act=famWord]').count(),10);
+  await tap('famWord');
+  await p.waitForFunction(()=>player?.readyState>=2);
+  assert(await p.evaluate(()=>player.src===new URL(asset('assets/family/lucy-0.mp3'),location.href).href));
+  await p.goto(url+'#starter/hello-a/listen');
+  await tap('famDemo');
+  await p.waitForFunction(()=>player?.readyState>=2);
+  await tap('famStart');
+  assert.equal(await p.locator('.option:disabled').count(),2);
+  await tap('famListen');await tap('famListen');
+  await p.waitForFunction(()=>player?.readyState>=2);
+  await tap('sound');
+  assert(await p.evaluate(()=>!player&&!$('famCue').hidden));
+  await tap('hint');await tap('hint');
+  await p.tap('.option.glow');
+  assert(await p.evaluate(()=>won));
+  await tap('sound');
+  await p.goto(url+'#starter/hello-a/talk');
+  await tap('famModel');await tap('famStart');
+  await tap('famListen');
+  assert.equal(await p.innerText('#badge'),'?');
+  await p.tap('.option[data-j="'+await p.evaluate(()=>question.bank.indexOf(question.answer))+'"]');
+  assert.equal(await p.innerText('#badge'),await p.evaluate(()=>question.child));
+  await p.waitForFunction(()=>player?.src===new URL(asset(familyClip(question.speaker,question.reply)),location.href).href);
+  await p.goto(url+'#starter/hello-a/read');
+  await p.waitForSelector('#caption');
+  for(let i=0;i<2;i++){
+    for(let j=0;j<2;j++){await tap('hint');await p.tap('.option.glow')}
+    await tap('check');await p.reload();await p.waitForSelector('#caption');
+    assert.equal(await p.evaluate(()=>round.line||0),1-i);
+    assert.equal(await p.evaluate(()=>round.step),i);
+  }
+  await p.evaluate(()=>{
+    const old=units[1][0].tasks;
+    state[old[0].path]={seed:3,step:4,sticker:true};
+    state[old[1].path]={seed:2,step:2};
+    migrateFamily();
+    if(state[old[0].path].step!==6||!state[old[0].path].sticker||state[old[1].path].step)throw Error('family migration');
+  });
+  console.log('Family audio, mute, name reveal, caption reload and migration OK');
+}
 async function checkReading(p){
   const tap=act=>p.tap('[data-act="'+act+'"]');
   await p.goto(url+'#warmup/sound-1');
@@ -310,10 +356,20 @@ async function scenario(browser,width,height){
           check(stage.querySelector('.gapWord').textContent==='bo?','box gap');
           action('hint');check(stage.querySelector('#notice mark').textContent==='x','box hint');
         }
+        if(q.familyMode&&stage.querySelector('[data-act=famStart]'))action('famStart');
         if(q.soundGame&&stage.querySelector('[data-act=startSounds]'))action('startSounds');
         if(q.cards){action('hide');if(!q.letterLesson){action('peek');action('hide');}}
         action('hint');
-        if(q.skill==='trail'){
+        if(q.familyMode==='album'){
+          for(const [i,line] of q.lines.entries()){
+            const add=w=>click('[data-act=famAdd][data-j="'+q.banks[i].indexOf(w)+'"]');
+            add(line[1]);render();check(round.parts[0]===line[1],'lost caption');
+            add(line[0]);line.slice(2).forEach(add);action('check');check(!won&&(round.line||0)===i,'accepted wrong caption');
+            while(round.parts.length)click('[data-act=famRemove]');
+            line.forEach(w=>{action('hint');check(stage.querySelector('.option.glow').textContent===w,'bad hint');add(w)});
+            widthCheck();action('check');
+          }
+        }else if(q.skill==='trail'){
           const pickWord=w=>click('.option[data-j="'+q.bank.indexOf(w)+'"]');
           pickWord(q.words[1]);check(!q.cursor&&!won,'skipped first word');
           for(const w of q.words){
@@ -343,6 +399,7 @@ async function scenario(browser,width,height){
         }
         check(won,'win');widthCheck();action('next');
       }
+      if(url==='starter/hello-a/read')check(stage.querySelectorAll('[data-act=famRead]').length===4,'album photos');
       check(!!stage.querySelector('.prize'),'no prize');widthCheck();
     }
     function answer(correct){
@@ -415,7 +472,7 @@ async function scenario(browser,width,height){
   }
   await tap('[data-act=guide]');await tap('#reset');await tap('#no');await tap('#reset');await tap('#yes');
   await p.waitForSelector('.cover');assert.equal(await p.evaluate(()=>total()),0);
-  if(width===390){await checkHi(p);for(const tab of ['a','b','c'])await checkLetters(p,tab);await checkPhonics(p);await checkAlphabet(p);await checkReading(p);}
+  if(width===390){await checkHi(p);for(const tab of ['a','b','c'])await checkLetters(p,tab);await checkPhonics(p);await checkAlphabet(p);await checkReading(p);await checkFamily(p);}
   console.log(width,results,'errors',errors.slice(0,3));
   assert.deepEqual(errors,[]);assert.deepEqual(results[1],[]);
   await p.close();

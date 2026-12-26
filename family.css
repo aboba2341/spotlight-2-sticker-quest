@@ -1,0 +1,36 @@
+.famWords{max-width:780px;text-align:center;margin:auto;padding:24px 12px}
+.famGrid,.famFaces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,26px);margin:18px auto}
+.famWords .flat{width:100%;margin:10px auto;min-height:54px;padding:6px;gap:5px}
+.famWords h2{font-size:clamp(21px,3vw,31px);margin:25px auto 15px}
+.famWords svg{flex:none;width:18px}
+.famPhoto{display:block;width:100%;max-width:210px;aspect-ratio:1;margin:auto;background:url(assets/family/photos.webp) no-repeat 0 0/201% 201%;border-radius:14px}
+.famPhoto.p1{background-position:100% 0}
+.famPhoto.p2{background-position:0 100%}
+.famPhoto.p3{background-position:100% 100%}
+.famFaces{max-width:450px;align-items:stretch}
+.famFaces>*{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px;background:white;border:2px solid var(--line);border-radius:18px;gap:5px;min-width:0}
+.famFaces .art{width:100%}
+.famFaces .option{padding:6px;font-size:22px}
+.famFaces .option:disabled:not(.correct){opacity:.65}
+.famHost,.albumGrid b{display:flex;justify-content:center;align-items:center;gap:10px;margin:10px auto;flex-wrap:wrap}
+.famHost .art{width:clamp(54px,10vw,98px);border-radius:50%}
+.fam .speaking,.famWords .speaking,.albumGrid .speaking,.famSnap.attention{outline:4px solid #f4af28;outline-offset:2px}
+.fam>.flat,.fam>.primary{margin:auto}
+.famSnap{margin:14px auto;width:clamp(106px,20vw,174px);border-radius:14px}
+.famSnap b{display:block;background:var(--accent-bg);border-radius:10px;padding:2px;margin-top:5px}
+#gapLine,#caption,#famCue{font-size:clamp(21px,3vw,28px);margin:12px auto}
+#caption .bank{margin:10px auto;gap:7px}
+#caption button,.famBlank{min-width:45px;min-height:45px;font-size:clamp(17px,2.5vw,24px);padding:7px 10px}
+.famBlank{border-radius:12px;border:2px dashed #bbac92}
+#caption .option:disabled{opacity:.45}
+.albumGrid{max-width:600px}
+.albumGrid button{padding:9px;font-size:clamp(16px,2vw,21px)}
+.albumGrid small{display:block;margin:10px auto;color:var(--soft)}
+.albumGrid b{color:var(--green)}
+@media(max-width:480px){
+ .famWords .flat{font-size:15px;min-height:64px}
+ .fam .famFaces .flat{font-size:16px}
+ .fam .famHost{gap:5px;font-size:16px}
+ .famHost .primary{padding-inline:9px;font-size:17px}
+ #caption button,.famBlank{padding-inline:6px}
+}
